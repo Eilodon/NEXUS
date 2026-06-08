@@ -24,8 +24,11 @@ export class AuthRegistry {
   }
 
   private hashKey(raw: string): string {
-    const pepper = process.env.NEXUS_SERVER_PEPPER || "default_pepper_change_in_prod";
-    return crypto.createHmac("sha256", pepper).update(raw).digest("hex");
+    const pepper = process.env.NEXUS_SERVER_PEPPER;
+    if (!pepper && process.env.NODE_ENV === "production") {
+      throw new Error("FATAL: NEXUS_SERVER_PEPPER is required in production");
+    }
+    return crypto.createHmac("sha256", pepper || "dev_pepper").update(raw).digest("hex");
   }
 
   createKey(tenantId: string, actor: string, scope: KeyScope) {

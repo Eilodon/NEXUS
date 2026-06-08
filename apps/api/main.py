@@ -113,8 +113,10 @@ def _resolve_tenant(api_key: str, requested_tenant: str | None = None) -> str:
 
 
 def _hash_api_key(raw_key: str) -> str:
-    pepper = os.getenv("NEXUS_SERVER_PEPPER", "default_pepper_change_in_prod")
-    return hmac.new(pepper.encode("utf-8"), raw_key.encode("utf-8"), hashlib.sha256).hexdigest()
+    pepper = os.getenv("NEXUS_SERVER_PEPPER")
+    if not pepper and _is_production():
+        raise RuntimeError("FATAL: NEXUS_SERVER_PEPPER is required in production")
+    return hmac.new((pepper or "dev_pepper").encode("utf-8"), raw_key.encode("utf-8"), hashlib.sha256).hexdigest()
 
 async def verify_api_key(request: Request, api_key: Optional[str] = Security(API_KEY_HEADER)) -> str:
     if not api_key:
@@ -131,10 +133,12 @@ async def verify_api_key(request: Request, api_key: Optional[str] = Security(API
                 db.commit()
                 return api_key
         except Exception as e:
-            logger.warning(f"[NEXUS] API key DB verification failed: {e}")
+            logger.error(f"[NEXUS] API key DB verification error: {e}")
+            if _is_production():
+                raise HTTPException(status_code=500, detail="Internal Auth Error")
 
-    # Fallback for dev / bootstrap
-    if api_key in _VALID_API_KEYS:
+    # Fallback for dev / bootstrap ONLY
+    if not _is_production() and api_key in _VALID_API_KEYS:
         return api_key
 
     raise HTTPException(status_code=401, detail="Invalid or missing X-API-Key header")
