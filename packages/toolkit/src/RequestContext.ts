@@ -1,4 +1,4 @@
-import { KeyScope } from "./db/auth";
+import { KeyScope } from "./db/auth.js";
 
 export class RequestContext {
   public readonly requestId: string;

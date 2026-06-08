@@ -11,7 +11,7 @@ import { toolError, bridgeBlockedError } from "../utils/errors.js";
 import { validateTradeOutput, criticFailureToToolError } from "../utils/outputCritic.js";
 
 export interface NexusToolContext {
-  tenantId: string;
+  requestContext: import("@nexus/toolkit").RequestContext;
   pipeline: TradingPipeline;
   adapters: AdapterRegistry;
   domainRegistry?: import("@nexus/toolkit").DomainAdapterRegistry;
@@ -145,7 +145,8 @@ export function registerNexusTools(
   regimeApiUrl: string,
   ctx: NexusToolContext
 ): void {
-  const { tenantId, pipeline, pendingProposalsStore, persistProposal, deleteProposal, persistEmergencyStop, clearEmergencyStop } = ctx;
+  const { requestContext, pipeline, pendingProposalsStore, persistProposal, deleteProposal, persistEmergencyStop, clearEmergencyStop } = ctx;
+  const tenantId = requestContext.tenantId;
 
   server.tool(
     "nexus_get_regime",

@@ -25,7 +25,7 @@ import { LLMRouter, getRouter } from "./llm-router.js";
 import { registerNexusTools } from "./tools/index.js";
 import { initDatabase, closeDatabase, getDatabase } from "@nexus/toolkit";
 import { initKeyVault, isKeyVaultInitialized } from "./utils/keyVault.js";
-import { runMigrations } from "@nexus/toolkit";
+import { runMigrations, RequestContext } from "@nexus/toolkit";
 import { createQuotaManager, parseQuotaTier, type QuotaManager } from "./utils/quotaManager.js";
 import { SessionStore } from "@nexus/toolkit";
 import { checkAndRefreshBeforeTrade } from "./utils/tokenRefresher.js";
@@ -334,8 +334,17 @@ export async function createNexusRuntime(): Promise<NexusRuntime> {
   if (emergencyState.isStopped) safeMode = true;
 
   // Register tools with full wrapper stack
-  registerNexusTools(server, bridge, router, config.regimeApiUrl, {
+  const dummyCtx = new RequestContext({
+    requestId: "system",
     tenantId: config.tenantId,
+    keyId: "internal",
+    actor: "system",
+    scope: "admin",
+    startedAt: Date.now()
+  });
+
+  registerNexusTools(server, bridge, router, config.regimeApiUrl, {
+    requestContext: dummyCtx,
     pipeline,
     adapters,
     domainRegistry,
