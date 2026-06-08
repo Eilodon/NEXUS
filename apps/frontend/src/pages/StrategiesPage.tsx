@@ -1,40 +1,45 @@
 import { useState } from "react";
 import { hasApiKey, saveApiKey, runBacktest, type BacktestResponse } from "../lib/api";
+import { useStrategyList } from "../hooks/useRegime";
 
 // StrategiesPage.tsx
 export function StrategiesPage() {
+  const { data: strategyList } = useStrategyList();
+  
+  const strategiesToShow = strategyList?.strategies.slice(0, 9) || [
+    { name: "Adaptive Momentum BTC", best_regimes: ["Trending Up"], sharpe: 1.82, tags: ["momentum"] },
+    { name: "Adaptive Grid 2.0", best_regimes: ["Ranging"], sharpe: 1.68, tags: ["grid"] },
+    { name: "Funding Rate Harvest", best_regimes: ["High Vol"], sharpe: 3.50, tags: ["carry"] },
+    { name: "Vol Squeeze Breakout", best_regimes: ["Low Vol"], sharpe: 2.10, tags: ["breakout"] },
+    { name: "Stablecoin Yield Rotation", best_regimes: ["Bear"], sharpe: 4.20, tags: ["yield"] },
+    { name: "RSI DCA Ladder", best_regimes: ["Any"], sharpe: 1.80, tags: ["dca"] },
+    { name: "Pairs Trading BTC/ETH", best_regimes: ["Ranging"], sharpe: 2.15, tags: ["arb"] },
+    { name: "SMC Order Block", best_regimes: ["Trending"], sharpe: 1.88, tags: ["institutional"] },
+    { name: "Ichimoku Cloud Trend", best_regimes: ["Trending"], sharpe: 1.62, tags: ["trend"] },
+  ];
+
   return (
     <div style={{ padding: "1.5rem" }}>
       <h1 style={{ fontFamily: "'Space Grotesk',sans-serif", fontWeight: 700, fontSize: "1.1rem", marginBottom: "1rem" }}>Strategy Library</h1>
       <div style={{ color: "#6b7280", fontSize: "0.82rem" }}>
-        30+ strategies mapped to market regimes. Select a symbol in the dashboard to see real-time recommendations.
+        {strategyList ? `${strategyList.count} strategies` : "30+ strategies"} mapped to market regimes. Select a symbol in the dashboard to see real-time recommendations.
       </div>
       <div style={{ marginTop: "1.25rem", display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "0.75rem" }}>
-        {[
-          { name: "Adaptive Momentum BTC", regime: "Trending Up", sharpe: "1.82", tags: ["momentum"] },
-          { name: "Adaptive Grid 2.0", regime: "Ranging", sharpe: "1.68", tags: ["grid"] },
-          { name: "Funding Rate Harvest", regime: "High Vol", sharpe: "3.50", tags: ["carry"] },
-          { name: "Vol Squeeze Breakout", regime: "Low Vol", sharpe: "2.10", tags: ["breakout"] },
-          { name: "Stablecoin Yield Rotation", regime: "Bear", sharpe: "4.20", tags: ["yield"] },
-          { name: "RSI DCA Ladder", regime: "Any", sharpe: "1.80", tags: ["dca"] },
-          { name: "Pairs Trading BTC/ETH", regime: "Ranging", sharpe: "2.15", tags: ["arb"] },
-          { name: "SMC Order Block", regime: "Trending", sharpe: "1.88", tags: ["institutional"] },
-          { name: "Ichimoku Cloud Trend", regime: "Trending", sharpe: "1.62", tags: ["trend"] },
-        ].map((s) => (
+        {strategiesToShow.map((s) => (
           <div key={s.name} style={{
             padding: "0.85rem 1rem", borderRadius: "10px",
             background: "rgba(255,255,255,0.025)", border: "1px solid rgba(255,255,255,0.06)",
           }}>
             <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#e2e8f0", marginBottom: "0.3rem" }}>{s.name}</div>
-            <div style={{ display: "flex", gap: "0.3rem", marginBottom: "0.4rem" }}>
+            <div style={{ display: "flex", gap: "0.3rem", marginBottom: "0.4rem", flexWrap: "wrap" }}>
               {s.tags.map((t) => (
                 <span key={t} style={{ fontSize: "0.57rem", padding: "0.08em 0.45em", borderRadius: "3px",
-                  background: "rgba(99,102,241,0.1)", color: "#a5b4fc" }}>{t}</span>
+                  background: "rgba(99,102,241,0.1)", color: "#a5b4fc", border: "1px solid rgba(99,102,241,0.18)" }}>{t}</span>
               ))}
             </div>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span style={{ fontSize: "0.65rem", color: "#6b7280" }}>{s.regime}</span>
-              <span style={{ fontSize: "0.65rem", color: "#22c55e", fontWeight: 600 }}>Sharpe {s.sharpe}</span>
+              <span style={{ fontSize: "0.65rem", color: "#6b7280" }}>{s.best_regimes.length > 0 ? s.best_regimes.join(", ") : "Any"}</span>
+              <span style={{ fontSize: "0.65rem", color: "#22c55e", fontWeight: 600 }}>Sharpe {s.sharpe.toFixed(2)}</span>
             </div>
           </div>
         ))}

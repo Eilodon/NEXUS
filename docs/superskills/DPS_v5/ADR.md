@@ -170,3 +170,52 @@ UI changes that alter API assumptions, operator safety wording, API-key storage,
 ### Validation Target
 
 Run frontend typecheck and add UI/API contract tests that detect schema mismatch, SSE failure, missing API key state, stale version text, and stale strategy count claims.
+
+---
+
+## ADR-007 - Resolve Frontend Metadata Drift and Regime Engine Duplication
+
+**Status:** ACCEPTED  
+**Date:** 2026-06-08  
+**CONFIDENCE :** `HIGH`  
+**VOLATILITY :** `WATCHFUL`  
+**Owner:** Antigravity
+
+### Context
+
+The NEXUS workspace had a duplicate package for `regime_engine` (with both `packages/regime-engine` and `packages/regime_engine` existing). Additionally, the frontend was hardcoding version `v0.1.0` and `30+ strategies`, leading to operator-visible metadata drift and a mismatch with the runtime state (which has 74 strategies and version `0.4.0`).
+
+### Decision
+
+1. Removed the redundant `packages/regime-engine` and updated all internal references, scripts, and tests to exclusively point to `packages/regime_engine`.
+2. Updated workspace versions to `0.4.0` across `packages/mcp-server`, `apps/frontend`, `packages/toolkit`, `packages/strategy-registry`, and `packages/trust-bridge`.
+3. Replaced frontend hardcoded strings with dynamic API fetching for strategy count (`getStrategyList`) and updated hardcoded version. 
+
+### Consequences
+
+- **Improved:** Codebase entropy is reduced by eliminating redundant components. Frontend display logic is now accurately tethered to the backend's real truth, mitigating risk of operator confusion.
+- **Created Debt:** Minimal. The `getStrategyList` API payload has to be strictly maintained so it doesn't break the frontend.
+
+### Alternatives Considered
+
+- *Keeping the hardcoded string but updating it to 74:* Rejected, as it would cause metadata drift to occur again when new strategies are added. Dynamic API fetching ensures it stays in sync.
+
+### Evidence
+
+All test suites (`pnpm test` for `trust-bridge`, `pytest` for `regime_engine` and `api`) pass 100%. `dps.py check` and `dps.py sync` confirmed canonical structure integrity.
+
+### Known Debts (PATTERN-DEBT)
+- PATTERN-DEBT-PD-20260608-001: [resolved]
+- PATTERN-DEBT-PD-20260608-002: [resolved]
+
+### Next Cycle Trigger
+
+When a new strategy is added or removed, or when an operator requests a new API endpoint to manage strategies.
+
+### Cycle Retrospective
+
+- What assumption proved wrong during this implementation? The assumption that `regime-engine` was the canonical one. `regime_engine` is the canonical one per `CONTRACTS.md`.
+- What surprised us about the codebase / domain / dependencies? `pytest-asyncio` and `pip` required passing `--break-system-packages` due to an externally managed environment when installing testing tools.
+- What would we design differently if starting over? Introduce e2e tests for frontend components immediately instead of solely relying on manual visual verification of API mappings.
+- What debt was knowingly created and why? None explicitly created in this cycle.
+- What signal should the next cycle watch for? Ensure the frontend components don't continue to drift on other metrics like Regime Confidence which might not be fully wired.

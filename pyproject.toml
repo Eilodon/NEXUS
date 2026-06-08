@@ -51,6 +51,6 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = [
-    "packages/regime-engine/tests",
+    "packages/regime_engine/tests",
     "apps/api/tests",
 ]

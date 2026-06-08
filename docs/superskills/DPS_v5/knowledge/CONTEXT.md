@@ -29,8 +29,8 @@ Source authority: `docs/superskills/DPS_v5/` canonical core. This file is manage
 
 ## Domain Gotchas
 
-- [2026-06] Frontend visible version and strategy count can diverge from runtime/package truth. Why it matters: operator-facing claims can mislead users about platform maturity and available strategies.
-- [2026-06] `packages/regime-engine` and `packages/regime_engine` both exist. Why it matters: imports, tests, and packaging may accidentally validate one path while runtime uses another.
+- [2026-06] Frontend visible version and strategy count dynamically fetches from the API instead of hardcoding to avoid drift.
+- [2026-06] `packages/regime-engine` has been consolidated into `packages/regime_engine` to remove duplicate path debt.
 - [2026-06] Browser localStorage is used for operator API key convenience. Why it matters: acceptable for local operator use, not enough for hosted multi-user auth.
 - [2026-06] Redis is optional and rate limiting falls back to in-memory. Why it matters: multi-instance deployment needs a stronger global limit story.
 - [2026-06] LLM intelligence is optional and must not become an execution authority without a new ADR. Why it matters: output validation, prompt injection, and quota failures must remain non-trading blockers.

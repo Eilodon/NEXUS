@@ -55,7 +55,7 @@ pnpm build --silent
 echo ""
 echo "🧪 Running tests..."
 echo "Python:"
-python3 -m pytest packages/regime-engine/tests/ -q 2>&1 | tail -5
+python3 -m pytest packages/regime_engine/tests/ -q 2>&1 | tail -5
 
 echo ""
 echo "✅ Setup complete!"

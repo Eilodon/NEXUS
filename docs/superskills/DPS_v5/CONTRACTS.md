@@ -454,7 +454,7 @@ TEST REQUIRED: path scans must show no active superskills write target outside `
 
 | Area | Rule |
 |---|---|
-| Python package import | prefer `packages/regime_engine` import path; `packages/regime-engine` remains compatibility/debt until reconciled |
+| Python package import | use `packages/regime_engine` import path; `packages/regime-engine` has been consolidated |
 | TypeScript packages | `@nexus/*` workspace packages own TS runtime contracts |
 | API auth header | `X-API-Key` |
 | MCP key prefix | `nexus_read_*`, `nexus_trade_*`, `nexus_admin_*` |

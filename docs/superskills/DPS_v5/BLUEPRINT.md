@@ -316,12 +316,12 @@ PHASE 4 - Operational readiness
 
 [P4.T1] Verify Docker Compose env wiring for Redis, API, MCP, frontend, Prometheus, Grafana. depends on: [P3.T3]  
 [P4.T2] Verify SQLite migration path and audit retrieval from a clean DB. depends on: [P4.T1]  
-[P4.T3] Decide whether duplicate `regime-engine` and `regime_engine` package paths remain compatibility or need consolidation. depends on: [P4.T2]  
+[RESOLVED] Decide whether duplicate `regime-engine` and `regime_engine` package paths remain compatibility or need consolidation. depends on: [P4.T2]
 Gate: deployment boot checklist and dependency fitness registry remain current.
 
 PHASE 5 - UI truth alignment
 
-[P5.T1] Align frontend visible version and strategy count with canonical runtime/package truth. depends on: [P2.T3]  
+[RESOLVED] Align frontend visible version and strategy count with canonical runtime/package truth. depends on: [P2.T3]  
 [P5.T2] Split `StrategiesPage`, `BacktestPage`, and `SettingsPage` into independent source modules or record accepted coupling. depends on: [P5.T1]  
 [P5.T3] Add UI contract test for authenticated API key and SSE failure states. depends on: [P5.T2]  
 Gate: operator-facing text no longer contradicts DPS/runtime truth.

@@ -6,9 +6,9 @@ schema_version: "dps-lock-v1"
 tool_version: "dps-tools-v1.1-audit-sync"
 
 canonical_hashes:
-  README.md: "sha256:246168798ce9aaf7b6e679ce8ff4fca802122a9094a1480cfe5a8ca787c98537"
-  CONTRACTS.md: "sha256:a4296732951c6a1666d9d95cc67df837b20fc95c543788491d5acc3e0a5c6240"
-  BLUEPRINT.md: "sha256:7ab398765d66aa5a903ec9e3002eb5d7d7fc31733f077ebb60fed6a7aa8062c7"
+  README.md: "sha256:647ca8943f98d60b1e27e1205d4f78ab7c6b8cffb200abd73543fee476b534f4"
+  CONTRACTS.md: "sha256:915a92da597128cb3db46ec6b116c1719748abcc9ae782fb44df63a3aa1b1870"
+  BLUEPRINT.md: "sha256:8cfc69e63a6191f624b118dd44d65fe22dc9de08569b0f92b3341f6d509e5c62"
   ADR.md: "sha256:894ce2768e5499140f9ca6db1aac1b9248bce262700151324dd3d7eda4349792"
 
 generated_hashes:
@@ -17,7 +17,7 @@ generated_hashes:
   .agent/CONTEXT.md: "sha256:5721d3452b8b0708765f364bbbf81d88086b5dcbc73fd005984865f181b21575"
   .agent/INVARIANTS.md: "sha256:ab128a293fab4ec499edafb2906efa31fd09e2e1c3811dfa361a7483c1c25b5b"
   .agent/STACK.md: "sha256:75f95bbc63569b56404ef9901b97c8462101bc654da5da8aa272cbd9dbfc8dc7"
-  .agent/TASKS.md: "sha256:03babce941fb6d4a999bb2309e1f424ec557b60624f8151fc152569b6f3d6cdd"
+  .agent/TASKS.md: "sha256:b86eb55b0377370c253f312ab84a2b77414a43d25764696c3da2c587bbe4c0ad"
   .agent/REVIEW_CHECKS.md: "sha256:a227c0eab0c00bc6875412dc3290aed627576e57056e934dd44fbb14ac0c6155"
 
 policy:

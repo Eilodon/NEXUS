@@ -144,8 +144,8 @@ python -m pytest
 
 | Risk | Evidence | DPS owner |
 |---|---|---|
-| Frontend metadata drift | UI shows `v0.1.0` and strategy count text while MCP runtime reports `0.4.0` and README claims 74 strategies | `BLUEPRINT.md` UI component, `knowledge/pattern-debt.md` |
-| Duplicate regime package paths | `packages/regime-engine` and `packages/regime_engine` both exist | `BLUEPRINT.md` dependency/component notes |
+
+
 | Production secret dependency | API, MCP, webhook, and encryption flows require explicit env setup | `CONTRACTS.md` invariants |
 | External provider uncertainty | Exchange, market data, LLM, Redis, Prometheus/Grafana availability depends on deployment | `CONTRACTS.md` external contracts |
 

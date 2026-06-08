@@ -39,7 +39,7 @@ export default function App() {
           }}>N</div>
           <div>
             <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: "0.95rem" }}>NEXUS</div>
-            <div style={{ fontSize: "0.58rem", color: "#4b5563" }}>v0.1.0</div>
+            <div style={{ fontSize: "0.58rem", color: "#4b5563" }}>v0.4.0</div>
           </div>
         </div>
 

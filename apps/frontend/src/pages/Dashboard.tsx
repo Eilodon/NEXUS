@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { useRegime, useStrategies } from "../hooks/useRegime";
+import { useRegime, useStrategies, useStrategyList } from "../hooks/useRegime";
 import type { RegimeResponse } from "../lib/api";
 
 type Regime = RegimeResponse["regime"];
@@ -104,6 +104,7 @@ export default function Dashboard() {
 
   const { regime, loading, error, refresh, lastUpdate } = useRegime(symbol, exchange);
   const { data: stratData, loading: stratLoading } = useStrategies(symbol, exchange);
+  const { data: strategyList } = useStrategyList();
 
   const meta = regime ? (REGIME_META[regime.regime] ?? REGIME_META.unknown) : null;
 
@@ -315,7 +316,7 @@ export default function Dashboard() {
           </div>
           {[
             { label: "Regime Engine", status: "online", color: "#22c55e" },
-            { label: "Strategy Registry", status: "30 strategies", color: "#22c55e" },
+            { label: "Strategy Registry", status: strategyList ? `${strategyList.count} strategies` : "loading...", color: "#22c55e" },
             { label: "Trust Bridge", status: autonomy, color: "#a5b4fc" },
             { label: "Exchange Adapters", status: "3 supported", color: "#22c55e" },
             { label: "LLM Router", status: "3 tiers active", color: "#22c55e" },

@@ -72,6 +72,20 @@ export interface BacktestResponse {
   warning?: string | null;
 }
 
+export interface StrategyListResponse {
+  count: number;
+  strategies: {
+    id: string;
+    name: string;
+    category: string;
+    tags: string[];
+    sharpe: number;
+    max_drawdown: number;
+    best_regimes: string[];
+    data_source: string;
+  }[];
+}
+
 // ─── API functions ────────────────────────────────────────────────────────────
 
 async function get<T>(path: string): Promise<T> {
@@ -111,6 +125,10 @@ export async function getHealth(): Promise<{ status: string; version: string }> 
 
 export async function runBacktest(strategyId: string, nPaths = 300): Promise<BacktestResponse> {
   return get<BacktestResponse>(`/backtest/${encodeURIComponent(strategyId)}?n_paths=${nPaths}`);
+}
+
+export async function getStrategyList(): Promise<StrategyListResponse> {
+  return get<StrategyListResponse>("/strategy/list");
 }
 
 // ─── Authenticated SSE Stream via fetch() ────────────────────────────────────

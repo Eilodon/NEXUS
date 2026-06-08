@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
-import { getRegime, getStrategies, streamRegime } from "../lib/api";
-import type { RegimeResponse, StrategyRecommendResponse } from "../lib/api";
+import { getRegime, getStrategies, streamRegime, getStrategyList } from "../lib/api";
+import type { RegimeResponse, StrategyRecommendResponse, StrategyListResponse } from "../lib/api";
 
 export function useRegime(symbol: string, exchange = "binance", timeframe = "1h") {
   const [regime, setRegime] = useState<RegimeResponse | null>(null);
@@ -54,6 +54,23 @@ export function useStrategies(symbol: string, exchange = "binance", topN = 3) {
       .catch((e) => { if (!cancelled) { setError(e.message); setLoading(false); } });
     return () => { cancelled = true; };
   }, [symbol, exchange, topN]);
+
+  return { data, loading, error };
+}
+
+export function useStrategyList() {
+  const [data, setData] = useState<StrategyListResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    getStrategyList()
+      .then((d) => { if (!cancelled) { setData(d); setLoading(false); } })
+      .catch((e) => { if (!cancelled) { setError(e.message); setLoading(false); } });
+    return () => { cancelled = true; };
+  }, []);
 
   return { data, loading, error };
 }

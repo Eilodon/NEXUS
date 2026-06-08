@@ -55,7 +55,7 @@ not just marketing. Strategies pause, adapt, or switch automatically when regime
 
 ```
 packages/
-  regime-engine/       # Python: real-time market regime classification
+  regime_engine/       # Python: real-time market regime classification
   strategy-registry/   # TypeScript: 74 strategies mapped to regimes
   mcp-server/          # TypeScript: MCP with embedded intelligence
   trust-bridge/        # TypeScript: research → execution pipeline
@@ -69,7 +69,7 @@ apps/
 ```bash
 # Install dependencies
 pnpm install
-pip install -e packages/regime-engine
+pip install -e packages/regime_engine
 
 # Configure
 cp .env.example .env
