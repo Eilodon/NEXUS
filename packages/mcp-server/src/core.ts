@@ -167,6 +167,11 @@ export async function createNexusRuntime(): Promise<NexusRuntime> {
 
   // Init trust layer
   const bridge = new TrustBridge(config.autonomyLevel, RISK_PRESETS[config.riskPreset]);
+  
+  // Wire DB emergency state into Trust Bridge execution gate
+  if (emergencyState.isStopped) {
+    bridge.setSafetyState({ emergencyStopped: true, reason: emergencyState.reason });
+  }
 
   // Init pipeline
   const pipeline = new TradingPipeline({

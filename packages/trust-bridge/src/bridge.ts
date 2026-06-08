@@ -381,6 +381,16 @@ export class TrustBridge {
   }
 
   /**
+   * Check if system is emergency stopped.
+   */
+  isEmergencyStopped(): { stopped: boolean; reason?: string } {
+    return { 
+      stopped: !!this.safetyState?.emergencyStopped, 
+      reason: this.safetyState?.reason 
+    };
+  }
+
+  /**
    * Emergency stop — immediately set to observe mode and block all execution.
    */
   emergencyStop(reason: string): void {

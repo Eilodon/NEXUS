@@ -286,6 +286,11 @@ export class TradingPipeline {
       return { approved: false, reason: `Proposal '${proposalId}' expired at ${new Date(pending.expiresAt).toISOString()}. Re-run nexus_propose_trade.` };
     }
 
+    const safety = this.bridge.isEmergencyStopped();
+    if (safety.stopped) {
+      return { approved: false, reason: `EMERGENCY_STOP_ACTIVE: ${safety.reason || "system pause active"}` };
+    }
+
     this._pendingStore.delete(proposalId);
 
     try {

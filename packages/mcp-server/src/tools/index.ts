@@ -378,22 +378,21 @@ export function registerNexusTools(
       const proposalId = String(args.proposal_id);
       const pending = pendingProposalsStore.get(proposalId);
       if (!pending) return toolError("BRIDGE_PROPOSAL_EXPIRED", `Proposal '${proposalId}' not found or expired.`, { proposal_id: proposalId });
-      pendingProposalsStore.delete(proposalId);
-      deleteProposal(proposalId);
+      
+      // T4: Execute via pipeline to enforce SafetyState (ExecutionGate)
+      // No more direct adapter bypass.
+      const result = await pipeline.approveByProposalId(proposalId);
+      
+      if (!result.approved) {
+        return toolError("BRIDGE_BLOCKED", result.reason);
+      }
 
-      const adapter = adapterFor(pending.intent.exchange, ctx);
-      if (!adapter?.placeOrder) return toolError("EXCHANGE_NOT_CONNECTED", `Exchange '${pending.intent.exchange}' is not connected.`, { exchange: pending.intent.exchange });
-      const order: OrderRequest = {
-        exchange: pending.intent.exchange,
-        symbol: pending.intent.symbol,
-        side: pending.intent.side,
-        type: pending.intent.type,
-        quantity: pending.intent.quantity,
-        price: pending.intent.price,
-        clientOrderId: proposalId,
-      };
-      const orderResult = await adapter.placeOrder(order);
-      safeLogAudit({ action: "trade_approved", actor: "human", exchange: order.exchange, symbol: order.symbol, details: { proposalId, orderResult }, result: "approved", tenantId });
+      const orderResult = result.orderResult;
+      
+      // Cleanup happens inside pipeline.approveByProposalId, but we also clean local persistence
+      deleteProposal(proposalId);
+      
+      safeLogAudit({ action: "trade_approved", actor: "human", exchange: pending.intent.exchange, symbol: pending.intent.symbol, details: { proposalId, orderResult }, result: "approved", tenantId });
       return jsonText({ status: "approved_executed", proposal_id: proposalId, order: orderResult });
     })
   );
@@ -417,7 +416,10 @@ export function registerNexusTools(
       const level = args.level as "observe" | "confirm" | "auto" | "autopilot";
       bridge.setAutonomyLevel(level);
       pipeline.setAutonomy(level);
-      if (level !== "observe") clearEmergencyStop();
+      if (level !== "observe") {
+        clearEmergencyStop();
+        bridge.setSafetyState({ emergencyStopped: false });
+      }
       safeLogAudit({ action: "autonomy_changed", actor: "human", details: { level }, result: "approved", tenantId });
       return text(`Autonomy set to ${level}.`);
     })
