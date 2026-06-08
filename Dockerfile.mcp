@@ -1,0 +1,34 @@
+FROM node:20-slim AS build
+
+WORKDIR /app
+
+RUN corepack enable && corepack prepare pnpm@9.0.0 --activate
+
+COPY package.json pnpm-workspace.yaml turbo.json tsconfig.base.json ./
+COPY packages/toolkit/package.json ./packages/toolkit/package.json
+COPY packages/strategy-registry/package.json ./packages/strategy-registry/package.json
+COPY packages/trust-bridge/package.json ./packages/trust-bridge/package.json
+COPY packages/mcp-server/package.json ./packages/mcp-server/package.json
+
+# Use frozen lockfile in CI/Docker
+RUN pnpm install --frozen-lockfile
+
+COPY packages ./packages
+RUN pnpm --filter @nexus/toolkit build \
+    && pnpm --filter @nexus/strategy-registry build \
+    && pnpm --filter @nexus/trust-bridge build \
+    && pnpm --filter @nexus/mcp-server build
+
+FROM node:20-slim AS runtime
+
+ENV NODE_ENV=production
+WORKDIR /app
+
+RUN useradd --create-home --uid 10001 nexus
+COPY --from=build --chown=nexus:nexus /app/package.json /app/pnpm-workspace.yaml ./
+COPY --from=build --chown=nexus:nexus /app/node_modules ./node_modules
+COPY --from=build --chown=nexus:nexus /app/packages ./packages
+
+USER nexus
+EXPOSE 3001
+CMD ["node", "packages/mcp-server/dist/index.js"]

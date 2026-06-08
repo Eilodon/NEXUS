@@ -1,0 +1,1175 @@
+{
+  "version": "1.0.0",
+  "generated_from": "strategy_registry.py",
+  "last_synced": "2026-05-05",
+  "strategies": [
+    {
+      "id": "adaptive_momentum_btc",
+      "name": "Adaptive Momentum BTC",
+      "description": "Multi-timeframe momentum for BTC/ETH. Enters on ADX>25 + EMA cross, exits on momentum divergence.",
+      "category": "momentum",
+      "regime_suitability": {
+        "trending_up": 0.95,
+        "trending_down": 0.2,
+        "ranging": 0.1,
+        "high_volatility": 0.4,
+        "low_volatility": 0.15,
+        "transitioning": 0.05,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 1.82,
+        "max_drawdown": 18.4,
+        "win_rate": 0.52,
+        "profit_factor": 1.71,
+        "avg_holding_hours": 48,
+        "tested_on_regimes": [
+          "trending_up",
+          "high_volatility"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "medium",
+        "time_in_market": "selective",
+        "stop_loss_type": "trailing",
+        "default_stop_loss_pct": 5.0,
+        "max_position_pct": 20.0
+      },
+      "params": {
+        "min_capital_usd": 500,
+        "recommended_capital_usd": 5000,
+        "recommended_exchanges": [
+          "binance",
+          "kraken"
+        ],
+        "supports_short": false,
+        "requires_options": false
+      },
+      "tags": [
+        "momentum",
+        "trend_following",
+        "btc",
+        "dca_bull"
+      ],
+      "skill_id": "strategy-generate"
+    },
+    {
+      "id": "ema_crossover_multi",
+      "name": "EMA Crossover Multi-Asset",
+      "description": "EMA 50/200 crossover with ADX filter and volume confirmation. Works across crypto pairs.",
+      "category": "momentum",
+      "regime_suitability": {
+        "trending_up": 0.88,
+        "trending_down": 0.75,
+        "ranging": 0.05,
+        "high_volatility": 0.3,
+        "low_volatility": 0.2,
+        "transitioning": 0.1,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 1.45,
+        "max_drawdown": 22.1,
+        "win_rate": 0.48,
+        "profit_factor": 1.55,
+        "avg_holding_hours": 72,
+        "tested_on_regimes": [
+          "trending_up",
+          "trending_down"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "medium",
+        "time_in_market": "selective",
+        "stop_loss_type": "atr",
+        "default_stop_loss_pct": 4.0,
+        "max_position_pct": 15.0
+      },
+      "params": {
+        "min_capital_usd": 200,
+        "recommended_capital_usd": 2000,
+        "recommended_exchanges": [
+          "binance",
+          "kraken",
+          "alpaca"
+        ],
+        "supports_short": true,
+        "requires_options": false
+      },
+      "tags": [
+        "momentum",
+        "trend_following",
+        "dca_bull",
+        "classic"
+      ],
+      "skill_id": "technical-basic"
+    },
+    {
+      "id": "supertrend_v2",
+      "name": "SuperTrend v2 (Multi-ATR)",
+      "description": "ATR-based trend direction indicator with dynamic stop. Dual-ATR reduces false signals.",
+      "category": "momentum",
+      "regime_suitability": {
+        "trending_up": 0.85,
+        "trending_down": 0.82,
+        "ranging": 0.12,
+        "high_volatility": 0.45,
+        "low_volatility": 0.25,
+        "transitioning": 0.15,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 1.55,
+        "max_drawdown": 19.8,
+        "win_rate": 0.53,
+        "profit_factor": 1.58,
+        "avg_holding_hours": 60,
+        "tested_on_regimes": [
+          "trending_up",
+          "trending_down"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "medium",
+        "time_in_market": "selective",
+        "stop_loss_type": "atr",
+        "default_stop_loss_pct": 3.5,
+        "max_position_pct": 18.0
+      },
+      "params": {
+        "min_capital_usd": 300,
+        "recommended_capital_usd": 3000,
+        "recommended_exchanges": [
+          "binance",
+          "kraken",
+          "alpaca"
+        ],
+        "supports_short": true,
+        "requires_options": false
+      },
+      "tags": [
+        "momentum",
+        "trend_following",
+        "supertrend"
+      ],
+      "skill_id": "technical-basic"
+    },
+    {
+      "id": "ichimoku_cloud_trend",
+      "name": "Ichimoku Cloud Trend Follower",
+      "description": "Full Ichimoku system: cloud, Tenkan/Kijun cross, Chikou confirmation. Bidirectional.",
+      "category": "momentum",
+      "regime_suitability": {
+        "trending_up": 0.9,
+        "trending_down": 0.8,
+        "ranging": 0.08,
+        "high_volatility": 0.35,
+        "low_volatility": 0.2,
+        "transitioning": 0.1,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 1.62,
+        "max_drawdown": 21.5,
+        "win_rate": 0.5,
+        "profit_factor": 1.68,
+        "avg_holding_hours": 96,
+        "tested_on_regimes": [
+          "trending_up",
+          "trending_down"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "medium",
+        "time_in_market": "selective",
+        "stop_loss_type": "atr",
+        "default_stop_loss_pct": 4.5,
+        "max_position_pct": 15.0
+      },
+      "params": {
+        "min_capital_usd": 500,
+        "recommended_capital_usd": 5000,
+        "recommended_exchanges": [
+          "binance",
+          "kraken"
+        ],
+        "supports_short": true,
+        "requires_options": false
+      },
+      "tags": [
+        "momentum",
+        "trend_following",
+        "ichimoku"
+      ],
+      "skill_id": "ichimoku"
+    },
+    {
+      "id": "smc_order_block",
+      "name": "Smart Money Concepts \u2014 Order Block",
+      "description": "Institutional order blocks, breakers, FVG. Enters on OB retest with BOS confirmation.",
+      "category": "breakout",
+      "regime_suitability": {
+        "trending_up": 0.8,
+        "trending_down": 0.75,
+        "ranging": 0.35,
+        "high_volatility": 0.5,
+        "low_volatility": 0.3,
+        "transitioning": 0.45,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 1.88,
+        "max_drawdown": 16.2,
+        "win_rate": 0.6,
+        "profit_factor": 1.95,
+        "avg_holding_hours": 36,
+        "tested_on_regimes": [
+          "trending_up",
+          "high_volatility"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "medium",
+        "time_in_market": "selective",
+        "stop_loss_type": "fixed",
+        "default_stop_loss_pct": 2.5,
+        "max_position_pct": 12.0
+      },
+      "params": {
+        "min_capital_usd": 500,
+        "recommended_capital_usd": 5000,
+        "recommended_exchanges": [
+          "binance",
+          "kraken"
+        ],
+        "supports_short": true,
+        "requires_options": false
+      },
+      "tags": [
+        "breakout",
+        "smc",
+        "institutional"
+      ],
+      "skill_id": "smc"
+    },
+    {
+      "id": "adaptive_grid_v2",
+      "name": "Adaptive Grid 2.0",
+      "description": "Grid trading with ATR-dynamic range. Auto-adjusts width to volatility, pauses on trending.",
+      "category": "grid",
+      "regime_suitability": {
+        "trending_up": 0.1,
+        "trending_down": 0.05,
+        "ranging": 0.95,
+        "high_volatility": 0.3,
+        "low_volatility": 0.88,
+        "transitioning": 0.15,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 1.68,
+        "max_drawdown": 12.3,
+        "win_rate": 0.72,
+        "profit_factor": 1.62,
+        "avg_holding_hours": 8,
+        "tested_on_regimes": [
+          "ranging",
+          "low_volatility"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "low",
+        "time_in_market": "always",
+        "stop_loss_type": "fixed",
+        "default_stop_loss_pct": 15.0,
+        "max_position_pct": 30.0
+      },
+      "params": {
+        "min_capital_usd": 1000,
+        "recommended_capital_usd": 10000,
+        "recommended_exchanges": [
+          "binance",
+          "kraken"
+        ],
+        "supports_short": false,
+        "requires_options": false
+      },
+      "tags": [
+        "grid",
+        "mean_reversion",
+        "dca_neutral",
+        "ranging"
+      ],
+      "skill_id": "technical-basic"
+    },
+    {
+      "id": "rsi_mean_reversion",
+      "name": "RSI Mean Reversion",
+      "description": "Buys oversold RSI<30, sells overbought RSI>70 with Bollinger Band confirmation.",
+      "category": "mean_reversion",
+      "regime_suitability": {
+        "trending_up": 0.15,
+        "trending_down": 0.15,
+        "ranging": 0.92,
+        "high_volatility": 0.25,
+        "low_volatility": 0.8,
+        "transitioning": 0.2,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 1.35,
+        "max_drawdown": 16.0,
+        "win_rate": 0.65,
+        "profit_factor": 1.48,
+        "avg_holding_hours": 36,
+        "tested_on_regimes": [
+          "ranging",
+          "low_volatility"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "low",
+        "time_in_market": "selective",
+        "stop_loss_type": "fixed",
+        "default_stop_loss_pct": 6.0,
+        "max_position_pct": 15.0
+      },
+      "params": {
+        "min_capital_usd": 300,
+        "recommended_capital_usd": 3000,
+        "recommended_exchanges": [
+          "binance",
+          "kraken",
+          "alpaca"
+        ],
+        "supports_short": true,
+        "requires_options": false
+      },
+      "tags": [
+        "mean_reversion",
+        "range_scalp",
+        "rsi",
+        "ranging"
+      ],
+      "skill_id": "technical-basic"
+    },
+    {
+      "id": "bollinger_band_reversal",
+      "name": "Bollinger Band Mean Reversion",
+      "description": "Fades extremes at lower/upper BB (2std). Uses %B and bandwidth filter to avoid trends.",
+      "category": "mean_reversion",
+      "regime_suitability": {
+        "trending_up": 0.1,
+        "trending_down": 0.1,
+        "ranging": 0.9,
+        "high_volatility": 0.3,
+        "low_volatility": 0.85,
+        "transitioning": 0.2,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 1.45,
+        "max_drawdown": 14.8,
+        "win_rate": 0.68,
+        "profit_factor": 1.52,
+        "avg_holding_hours": 24,
+        "tested_on_regimes": [
+          "ranging",
+          "low_volatility"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "low",
+        "time_in_market": "selective",
+        "stop_loss_type": "fixed",
+        "default_stop_loss_pct": 5.0,
+        "max_position_pct": 12.0
+      },
+      "params": {
+        "min_capital_usd": 200,
+        "recommended_capital_usd": 2000,
+        "recommended_exchanges": [
+          "binance",
+          "alpaca"
+        ],
+        "supports_short": true,
+        "requires_options": false
+      },
+      "tags": [
+        "mean_reversion",
+        "range_scalp",
+        "bollinger"
+      ],
+      "skill_id": "technical-basic"
+    },
+    {
+      "id": "breakout_squeeze",
+      "name": "Volatility Squeeze Breakout",
+      "description": "Detects BB/Keltner squeeze, enters on breakout with volume. High win rate.",
+      "category": "breakout",
+      "regime_suitability": {
+        "trending_up": 0.7,
+        "trending_down": 0.65,
+        "ranging": 0.3,
+        "high_volatility": 0.2,
+        "low_volatility": 0.85,
+        "transitioning": 0.6,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 2.1,
+        "max_drawdown": 14.8,
+        "win_rate": 0.61,
+        "profit_factor": 2.05,
+        "avg_holding_hours": 24,
+        "tested_on_regimes": [
+          "low_volatility",
+          "transitioning"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "medium",
+        "time_in_market": "selective",
+        "stop_loss_type": "fixed",
+        "default_stop_loss_pct": 3.0,
+        "max_position_pct": 12.0
+      },
+      "params": {
+        "min_capital_usd": 500,
+        "recommended_capital_usd": 3000,
+        "recommended_exchanges": [
+          "binance",
+          "kraken"
+        ],
+        "supports_short": true,
+        "requires_options": false
+      },
+      "tags": [
+        "breakout",
+        "breakout_watch",
+        "squeeze"
+      ],
+      "skill_id": "technical-basic"
+    },
+    {
+      "id": "adaptive_dca_vol_scaled",
+      "name": "Adaptive DCA (Volatility-Scaled)",
+      "description": "DCA with order sizes scaled inversely to volatility. Larger buys in dips.",
+      "category": "dca",
+      "regime_suitability": {
+        "trending_up": 0.8,
+        "trending_down": 0.4,
+        "ranging": 0.85,
+        "high_volatility": 0.5,
+        "low_volatility": 0.9,
+        "transitioning": 0.6,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 1.55,
+        "max_drawdown": 35.0,
+        "win_rate": 0.78,
+        "profit_factor": 1.4,
+        "avg_holding_hours": 720,
+        "tested_on_regimes": [
+          "trending_up",
+          "ranging",
+          "low_volatility"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "low",
+        "time_in_market": "always",
+        "stop_loss_type": "none",
+        "default_stop_loss_pct": 0.0,
+        "max_position_pct": 40.0
+      },
+      "params": {
+        "min_capital_usd": 100,
+        "recommended_capital_usd": 5000,
+        "recommended_exchanges": [
+          "binance",
+          "kraken",
+          "alpaca"
+        ],
+        "supports_short": false,
+        "requires_options": false
+      },
+      "tags": [
+        "dca_bull",
+        "dca_neutral",
+        "long_term"
+      ],
+      "skill_id": "strategy-generate"
+    },
+    {
+      "id": "rsi_dca_ladder",
+      "name": "RSI-Triggered DCA Ladder",
+      "description": "Buy more at RSI 30/25/20 (3 layers). Take profit above RSI 70.",
+      "category": "dca",
+      "regime_suitability": {
+        "trending_up": 0.55,
+        "trending_down": 0.75,
+        "ranging": 0.8,
+        "high_volatility": 0.7,
+        "low_volatility": 0.6,
+        "transitioning": 0.65,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 1.8,
+        "max_drawdown": 40.0,
+        "win_rate": 0.85,
+        "profit_factor": 1.65,
+        "avg_holding_hours": 1440,
+        "tested_on_regimes": [
+          "trending_down",
+          "ranging",
+          "high_volatility"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "low",
+        "time_in_market": "always",
+        "stop_loss_type": "none",
+        "default_stop_loss_pct": 0.0,
+        "max_position_pct": 50.0
+      },
+      "params": {
+        "min_capital_usd": 500,
+        "recommended_capital_usd": 10000,
+        "recommended_exchanges": [
+          "binance",
+          "kraken"
+        ],
+        "supports_short": false,
+        "requires_options": false
+      },
+      "tags": [
+        "dca_bear",
+        "dca_neutral",
+        "accumulation",
+        "long_term"
+      ],
+      "skill_id": "strategy-generate"
+    },
+    {
+      "id": "funding_rate_harvest",
+      "name": "Perpetual Funding Rate Harvest",
+      "description": "Shorts perp + longs spot when funding>0.05%/8h. Delta-neutral carry trade.",
+      "category": "carry",
+      "regime_suitability": {
+        "trending_up": 0.6,
+        "trending_down": 0.4,
+        "ranging": 0.75,
+        "high_volatility": 0.8,
+        "low_volatility": 0.45,
+        "transitioning": 0.4,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 3.5,
+        "max_drawdown": 6.0,
+        "win_rate": 0.88,
+        "profit_factor": 3.8,
+        "avg_holding_hours": 24,
+        "tested_on_regimes": [
+          "high_volatility",
+          "trending_up",
+          "ranging"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "low",
+        "time_in_market": "selective",
+        "stop_loss_type": "fixed",
+        "default_stop_loss_pct": 3.0,
+        "max_position_pct": 30.0
+      },
+      "params": {
+        "min_capital_usd": 5000,
+        "recommended_capital_usd": 50000,
+        "recommended_exchanges": [
+          "binance"
+        ],
+        "supports_short": true,
+        "requires_options": false
+      },
+      "tags": [
+        "carry",
+        "delta_neutral",
+        "perp",
+        "yield",
+        "high_volatility"
+      ],
+      "skill_id": "perp-funding-basis"
+    },
+    {
+      "id": "stablecoin_yield_rotation",
+      "name": "Stablecoin Yield Rotation",
+      "description": "Rotates USDT/USDC/DAI across CEX and DeFi for highest APY. Auto-chases yield.",
+      "category": "carry",
+      "regime_suitability": {
+        "trending_up": 0.3,
+        "trending_down": 0.9,
+        "ranging": 0.85,
+        "high_volatility": 0.7,
+        "low_volatility": 0.95,
+        "transitioning": 0.8,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 4.2,
+        "max_drawdown": 2.5,
+        "win_rate": 0.98,
+        "profit_factor": 5.5,
+        "avg_holding_hours": 336,
+        "tested_on_regimes": [
+          "low_volatility",
+          "ranging",
+          "trending_down"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "low",
+        "time_in_market": "always",
+        "stop_loss_type": "none",
+        "default_stop_loss_pct": 0.0,
+        "max_position_pct": 60.0
+      },
+      "params": {
+        "min_capital_usd": 1000,
+        "recommended_capital_usd": 30000,
+        "recommended_exchanges": [
+          "binance"
+        ],
+        "supports_short": false,
+        "requires_options": false
+      },
+      "tags": [
+        "carry",
+        "yield",
+        "stable",
+        "dca_bear",
+        "low_volatility"
+      ],
+      "skill_id": "stablecoin-flow"
+    },
+    {
+      "id": "defi_yield_optimizer",
+      "name": "DeFi Yield Optimizer",
+      "description": "Auto-allocates to highest-yield Aave/Compound/Curve pools with rebalancing.",
+      "category": "carry",
+      "regime_suitability": {
+        "trending_up": 0.4,
+        "trending_down": 0.8,
+        "ranging": 0.85,
+        "high_volatility": 0.6,
+        "low_volatility": 0.95,
+        "transitioning": 0.7,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 3.2,
+        "max_drawdown": 4.5,
+        "win_rate": 0.95,
+        "profit_factor": 4.1,
+        "avg_holding_hours": 168,
+        "tested_on_regimes": [
+          "low_volatility",
+          "ranging"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "low",
+        "time_in_market": "always",
+        "stop_loss_type": "none",
+        "default_stop_loss_pct": 0.0,
+        "max_position_pct": 50.0
+      },
+      "params": {
+        "min_capital_usd": 1000,
+        "recommended_capital_usd": 20000,
+        "recommended_exchanges": [
+          "binance"
+        ],
+        "supports_short": false,
+        "requires_options": false
+      },
+      "tags": [
+        "carry",
+        "yield",
+        "defi",
+        "stable",
+        "low_volatility"
+      ],
+      "skill_id": "defi-yield"
+    },
+    {
+      "id": "vol_arbitrage_perp_spot",
+      "name": "Perp/Spot Volatility Arbitrage",
+      "description": "Captures funding rate differentials between perp futures and spot. Delta-neutral.",
+      "category": "arbitrage",
+      "regime_suitability": {
+        "trending_up": 0.5,
+        "trending_down": 0.5,
+        "ranging": 0.7,
+        "high_volatility": 0.85,
+        "low_volatility": 0.4,
+        "transitioning": 0.3,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 2.45,
+        "max_drawdown": 8.2,
+        "win_rate": 0.8,
+        "profit_factor": 2.8,
+        "avg_holding_hours": 8,
+        "tested_on_regimes": [
+          "high_volatility",
+          "ranging"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "low",
+        "time_in_market": "selective",
+        "stop_loss_type": "fixed",
+        "default_stop_loss_pct": 2.0,
+        "max_position_pct": 25.0
+      },
+      "params": {
+        "min_capital_usd": 5000,
+        "recommended_capital_usd": 50000,
+        "recommended_exchanges": [
+          "binance"
+        ],
+        "supports_short": true,
+        "requires_options": false
+      },
+      "tags": [
+        "volatility_arb",
+        "delta_neutral",
+        "perp",
+        "high_volatility"
+      ],
+      "skill_id": "perp-funding-basis"
+    },
+    {
+      "id": "liquidation_cascade_fade",
+      "name": "Liquidation Cascade Fade",
+      "description": "Buys into liquidation cascades when OI drops >10% in 1h. High risk, high reward.",
+      "category": "mean_reversion",
+      "regime_suitability": {
+        "trending_up": 0.3,
+        "trending_down": 0.5,
+        "ranging": 0.4,
+        "high_volatility": 0.85,
+        "low_volatility": 0.1,
+        "transitioning": 0.55,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 2.5,
+        "max_drawdown": 30.0,
+        "win_rate": 0.65,
+        "profit_factor": 2.8,
+        "avg_holding_hours": 4,
+        "tested_on_regimes": [
+          "high_volatility"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "high",
+        "time_in_market": "selective",
+        "stop_loss_type": "fixed",
+        "default_stop_loss_pct": 4.0,
+        "max_position_pct": 8.0
+      },
+      "params": {
+        "min_capital_usd": 1000,
+        "recommended_capital_usd": 10000,
+        "recommended_exchanges": [
+          "binance"
+        ],
+        "supports_short": true,
+        "requires_options": false
+      },
+      "tags": [
+        "volatility_arb",
+        "high_volatility",
+        "contrarian"
+      ],
+      "skill_id": "liquidation-heatmap"
+    },
+    {
+      "id": "pairs_trading_crypto",
+      "name": "Crypto Pairs Trading (BTC/ETH)",
+      "description": "Cointegration-based: long underperformer, short outperformer when spread >2std.",
+      "category": "arbitrage",
+      "regime_suitability": {
+        "trending_up": 0.55,
+        "trending_down": 0.55,
+        "ranging": 0.85,
+        "high_volatility": 0.6,
+        "low_volatility": 0.8,
+        "transitioning": 0.45,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 2.15,
+        "max_drawdown": 9.5,
+        "win_rate": 0.72,
+        "profit_factor": 2.4,
+        "avg_holding_hours": 48,
+        "tested_on_regimes": [
+          "ranging",
+          "low_volatility",
+          "high_volatility"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "low",
+        "time_in_market": "selective",
+        "stop_loss_type": "atr",
+        "default_stop_loss_pct": 3.0,
+        "max_position_pct": 20.0
+      },
+      "params": {
+        "min_capital_usd": 2000,
+        "recommended_capital_usd": 20000,
+        "recommended_exchanges": [
+          "binance"
+        ],
+        "supports_short": true,
+        "requires_options": false
+      },
+      "tags": [
+        "delta_neutral",
+        "mean_reversion",
+        "pairs"
+      ],
+      "skill_id": "pair-trading"
+    },
+    {
+      "id": "avellaneda_stoikov_mm",
+      "name": "Avellaneda-Stoikov Market Making",
+      "description": "Academic MM model with inventory-adjusted spread. Captures spread while managing position risk.",
+      "category": "market_making",
+      "regime_suitability": {
+        "trending_up": 0.35,
+        "trending_down": 0.35,
+        "ranging": 0.9,
+        "high_volatility": 0.25,
+        "low_volatility": 0.95,
+        "transitioning": 0.2,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 2.8,
+        "max_drawdown": 8.5,
+        "win_rate": 0.75,
+        "profit_factor": 2.6,
+        "avg_holding_hours": 0.5,
+        "tested_on_regimes": [
+          "ranging",
+          "low_volatility"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "low",
+        "time_in_market": "always",
+        "stop_loss_type": "fixed",
+        "default_stop_loss_pct": 2.0,
+        "max_position_pct": 40.0
+      },
+      "params": {
+        "min_capital_usd": 10000,
+        "recommended_capital_usd": 100000,
+        "recommended_exchanges": [
+          "binance",
+          "kraken"
+        ],
+        "supports_short": true,
+        "requires_options": false
+      },
+      "tags": [
+        "carry",
+        "ranging",
+        "market_making",
+        "delta_neutral",
+        "low_volatility"
+      ],
+      "skill_id": "market-microstructure"
+    },
+    {
+      "id": "portfolio_hedge_btc_inverse",
+      "name": "BTC Inverse Hedge",
+      "description": "Opens small short to hedge drawdown during high-vol periods on net-long portfolios.",
+      "category": "hedge",
+      "regime_suitability": {
+        "trending_up": 0.2,
+        "trending_down": 0.8,
+        "ranging": 0.4,
+        "high_volatility": 0.9,
+        "low_volatility": 0.2,
+        "transitioning": 0.7,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 1.2,
+        "max_drawdown": 10.0,
+        "win_rate": 0.55,
+        "profit_factor": 1.35,
+        "avg_holding_hours": 48,
+        "tested_on_regimes": [
+          "high_volatility",
+          "trending_down"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "medium",
+        "time_in_market": "selective",
+        "stop_loss_type": "fixed",
+        "default_stop_loss_pct": 4.0,
+        "max_position_pct": 10.0
+      },
+      "params": {
+        "min_capital_usd": 2000,
+        "recommended_capital_usd": 10000,
+        "recommended_exchanges": [
+          "binance"
+        ],
+        "supports_short": true,
+        "requires_options": false
+      },
+      "tags": [
+        "hedge",
+        "reduce_all",
+        "high_volatility"
+      ],
+      "skill_id": "hedging-strategy"
+    },
+    {
+      "id": "cross_asset_macro_hedge",
+      "name": "Cross-Asset Macro Hedge",
+      "description": "Hedges crypto with Gold/DXY inverse during macro risk-off events.",
+      "category": "hedge",
+      "regime_suitability": {
+        "trending_up": 0.15,
+        "trending_down": 0.85,
+        "ranging": 0.35,
+        "high_volatility": 0.88,
+        "low_volatility": 0.15,
+        "transitioning": 0.75,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 1.55,
+        "max_drawdown": 12.0,
+        "win_rate": 0.58,
+        "profit_factor": 1.6,
+        "avg_holding_hours": 120,
+        "tested_on_regimes": [
+          "high_volatility",
+          "trending_down",
+          "transitioning"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "medium",
+        "time_in_market": "selective",
+        "stop_loss_type": "atr",
+        "default_stop_loss_pct": 5.0,
+        "max_position_pct": 15.0
+      },
+      "params": {
+        "min_capital_usd": 5000,
+        "recommended_capital_usd": 50000,
+        "recommended_exchanges": [
+          "binance",
+          "alpaca"
+        ],
+        "supports_short": true,
+        "requires_options": false
+      },
+      "tags": [
+        "hedge",
+        "macro_analysis",
+        "cross_asset",
+        "high_volatility"
+      ],
+      "skill_id": "global-macro"
+    },
+    {
+      "id": "multi_factor_crypto_alpha",
+      "name": "Multi-Factor Crypto Alpha",
+      "description": "Combines momentum, NVT ratio, network activity, funding into composite score. Ranks top 20 alts.",
+      "category": "momentum",
+      "regime_suitability": {
+        "trending_up": 0.88,
+        "trending_down": 0.3,
+        "ranging": 0.6,
+        "high_volatility": 0.5,
+        "low_volatility": 0.65,
+        "transitioning": 0.4,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 2.05,
+        "max_drawdown": 28.0,
+        "win_rate": 0.57,
+        "profit_factor": 2.0,
+        "avg_holding_hours": 168,
+        "tested_on_regimes": [
+          "trending_up",
+          "ranging"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "high",
+        "time_in_market": "always",
+        "stop_loss_type": "trailing",
+        "default_stop_loss_pct": 8.0,
+        "max_position_pct": 5.0
+      },
+      "params": {
+        "min_capital_usd": 3000,
+        "recommended_capital_usd": 30000,
+        "recommended_exchanges": [
+          "binance"
+        ],
+        "supports_short": false,
+        "requires_options": false
+      },
+      "tags": [
+        "momentum",
+        "multi-factor",
+        "altcoin"
+      ],
+      "skill_id": "multi-factor"
+    },
+    {
+      "id": "sector_rotation_defi",
+      "name": "DeFi Sector Rotation",
+      "description": "Rotates between DeFi sectors (DEX, lending, L1, L2) based on momentum and TVL flows.",
+      "category": "momentum",
+      "regime_suitability": {
+        "trending_up": 0.9,
+        "trending_down": 0.2,
+        "ranging": 0.5,
+        "high_volatility": 0.4,
+        "low_volatility": 0.6,
+        "transitioning": 0.3,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 1.95,
+        "max_drawdown": 35.0,
+        "win_rate": 0.54,
+        "profit_factor": 1.85,
+        "avg_holding_hours": 336,
+        "tested_on_regimes": [
+          "trending_up",
+          "ranging"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "high",
+        "time_in_market": "selective",
+        "stop_loss_type": "trailing",
+        "default_stop_loss_pct": 10.0,
+        "max_position_pct": 15.0
+      },
+      "params": {
+        "min_capital_usd": 2000,
+        "recommended_capital_usd": 20000,
+        "recommended_exchanges": [
+          "binance"
+        ],
+        "supports_short": false,
+        "requires_options": false
+      },
+      "tags": [
+        "momentum",
+        "sector_rotation",
+        "defi",
+        "dca_bull"
+      ],
+      "skill_id": "sector-rotation"
+    },
+    {
+      "id": "halving_cycle_accumulator",
+      "name": "BTC Halving Cycle Accumulator",
+      "description": "Systematic accumulation timed to Bitcoin halving cycles. Increase Y1-2, reduce Y3-4.",
+      "category": "dca",
+      "regime_suitability": {
+        "trending_up": 0.9,
+        "trending_down": 0.7,
+        "ranging": 0.8,
+        "high_volatility": 0.65,
+        "low_volatility": 0.75,
+        "transitioning": 0.6,
+        "unknown": 0.0
+      },
+      "backtest": {
+        "sharpe_ratio": 2.2,
+        "max_drawdown": 65.0,
+        "win_rate": 0.9,
+        "profit_factor": 3.5,
+        "avg_holding_hours": 8760,
+        "tested_on_regimes": [
+          "trending_up",
+          "trending_down",
+          "ranging"
+        ],
+        "data_source": "walk_forward_simulated"
+      },
+      "risk": {
+        "volatility_class": "high",
+        "time_in_market": "always",
+        "stop_loss_type": "none",
+        "default_stop_loss_pct": 0.0,
+        "max_position_pct": 50.0
+      },
+      "params": {
+        "min_capital_usd": 1000,
+        "recommended_capital_usd": 20000,
+        "recommended_exchanges": [
+          "binance",
+          "kraken"
+        ],
+        "supports_short": false,
+        "requires_options": false
+      },
+      "tags": [
+        "dca_bull",
+        "long_term",
+        "btc",
+        "accumulation"
+      ],
+      "skill_id": "macro-analysis"
+    }
+  ]
+}
