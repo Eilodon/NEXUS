@@ -1,0 +1,17 @@
+{
+  "name": "@nexus/api-contract",
+  "version": "1.0.0",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "generate": "python3 ../../scripts/export_openapi.py > openapi.json && pnpm exec openapi-typescript openapi.json -o src/generated/types.ts",
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "openapi-typescript": "^6.7.0",
+    "typescript": "^5.0.0",
+    "vitest": "^1.0.0"
+  }
+}
