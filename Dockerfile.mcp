@@ -4,7 +4,7 @@ WORKDIR /app
 
 RUN corepack enable && corepack prepare pnpm@9.0.0 --activate
 
-COPY package.json pnpm-workspace.yaml turbo.json tsconfig.base.json ./
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml turbo.json tsconfig.base.json ./
 COPY packages/toolkit/package.json ./packages/toolkit/package.json
 COPY packages/strategy-registry/package.json ./packages/strategy-registry/package.json
 COPY packages/trust-bridge/package.json ./packages/trust-bridge/package.json

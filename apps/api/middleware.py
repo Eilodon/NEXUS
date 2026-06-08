@@ -31,7 +31,12 @@ logger = logging.getLogger("nexus.security")
 
 # ─── Rate Limiter ────────────────────────────────────────────────────────────
 
-class _SlidingWindowCounter:
+try:
+    import redis.asyncio as redis
+except ImportError:
+    redis = None
+
+class InMemoryRateLimiter:
     """
     In-memory sliding window rate limiter.
     Per IP or per API key — configurable.
@@ -43,7 +48,7 @@ class _SlidingWindowCounter:
         # {key: [(timestamp, count)]}
         self._buckets: dict[str, list[float]] = defaultdict(list)
 
-    def is_allowed(self, key: str) -> tuple[bool, int]:
+    async def is_allowed(self, key: str) -> tuple[bool, int]:
         """
         Returns (allowed, remaining).
         Prunes old entries on every check (lazy cleanup).
@@ -62,6 +67,32 @@ class _SlidingWindowCounter:
         self._buckets[key].append(now)
         return True, self.max_requests - count - 1
 
+class RedisRateLimiter:
+    """
+    Redis-backed sliding window rate limiter for distributed deployments.
+    """
+    
+    def __init__(self, redis_client, max_requests: int, window_seconds: int):
+        self.redis = redis_client
+        self.max_requests = max_requests
+        self.window_seconds = window_seconds
+
+    async def is_allowed(self, key: str) -> tuple[bool, int]:
+        now = time.time()
+        cutoff = now - self.window_seconds
+        
+        pipe = self.redis.pipeline()
+        pipe.zremrangebyscore(key, 0, cutoff)
+        pipe.zcard(key)
+        pipe.zadd(key, {str(now): now})
+        pipe.expire(key, self.window_seconds)
+        results = await pipe.execute()
+        
+        count = results[1]
+        if count >= self.max_requests:
+            return False, 0
+            
+        return True, self.max_requests - count - 1
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
     """
@@ -82,12 +113,22 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     ):
         super().__init__(app)
         # Different limits for different endpoint patterns
-        self._limiters: dict[str, _SlidingWindowCounter] = {
-            "default":   _SlidingWindowCounter(default_limit, window_seconds),
-            "stream":    _SlidingWindowCounter(10, window_seconds),
-            "strategy":  _SlidingWindowCounter(120, window_seconds),
-            "auth":      _SlidingWindowCounter(300, window_seconds),
-        }
+        redis_url = os.getenv("REDIS_URL")
+        if redis_url and redis:
+            self.redis_client = redis.from_url(redis_url)
+            self._limiters = {
+                "default":   RedisRateLimiter(self.redis_client, default_limit, window_seconds),
+                "stream":    RedisRateLimiter(self.redis_client, 10, window_seconds),
+                "strategy":  RedisRateLimiter(self.redis_client, 120, window_seconds),
+                "auth":      RedisRateLimiter(self.redis_client, 300, window_seconds),
+            }
+        else:
+            self._limiters = {
+                "default":   InMemoryRateLimiter(default_limit, window_seconds),
+                "stream":    InMemoryRateLimiter(10, window_seconds),
+                "strategy":  InMemoryRateLimiter(120, window_seconds),
+                "auth":      InMemoryRateLimiter(300, window_seconds),
+            }
 
     def _get_client_key(self, request: Request) -> str:
         """Prefer API key; otherwise use verified client IP.
@@ -120,7 +161,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         limiter_name = self._get_limiter_name(request.url.path)
         limiter = self._limiters[limiter_name]
 
-        allowed, remaining = limiter.is_allowed(key)
+        allowed, remaining = await limiter.is_allowed(key)
 
         if not allowed:
             logger.warning(f"[RateLimit] {key} exceeded limit on {request.url.path}")
