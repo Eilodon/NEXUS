@@ -119,3 +119,7 @@ dmypy.json
 
 # Turbo Repo
 .turbo/
+
+# Docs
+docs/
+!docs/superpowers/
