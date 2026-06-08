@@ -260,3 +260,88 @@ The VHEATM 16.0 Enterprise Audit identified 6 critical/high security and logic f
 ### Validation Target
 
 Run `./docs/superskills/DPS_v5/tools/dps.py sync` and ensure no drift.
+
+---
+
+## ADR-009 - Enterprise Hardening & Stateful Safety Services
+
+**Status:** ACCEPTED  
+**Date:** 2026-06-09  
+**CONFIDENCE :** `HIGH`  
+**VOLATILITY :** `WATCHFUL`  
+**WATCH SIGNAL:** any execution path bypasses ExecutionService, global env vars are used for tenant mapping in HTTP mode, or frontend stores API keys in localStorage.  
+**LAST CONFIRMED:** 2026-06-09  
+**Change Classification:** `security-architecture`
+
+### Context
+
+An enterprise-grade production remediation review identified several structural gaps: direct adapter execution paths bypassing final risk checks, global environment variables used for multi-tenant HTTP contexts, weak emergency stop implementations, atomic race conditions in Redis rate limiting, plaintext env-based credential injection, and the frontend storing API keys in localStorage.
+
+### Decision
+
+1. **Stateful Safety & Quota:** Introduce `SafetyStateService` (hard fail-closed emergency stops with DB persistence and dual-control clear) and `QuotaManager` with atomic reservation rows in SQLite.
+2. **Execution Gate:** No tools may call `adapter.placeOrder` directly. All paths must route through `ExecutionService.finalizeAndExecute()` which re-validates risk, quota, and emergency state atomically.
+3. **Explicit Auth & Tenant Context:** Replace `.env.example` tenant mapping with a Central Key Registry DB table (`api_keys`). Enforce a strongly-typed `RequestContext` across all HTTP/tool boundaries.
+4. **Credential Crypto & Adapter Lifecycle:** Unify encryption into `CredentialCryptoService` (KMS-pattern with Tenant DEKs). Adapters must restore and connect dynamically from DB at startup, logging their status in an `adapter_status` table.
+5. **Frontend BFF:** Migrate the frontend away from `localStorage` API key storage to a Backend-For-Frontend (BFF) architecture using `HttpOnly`, `Secure` cookies.
+6. **API Contracts:** OpenAPI generated from FastAPI becomes the programmatic contract source, synced with `CONTRACTS.md` as the architectural SSOT.
+
+### Consequences
+
+- **Improved:** System entropy is drastically reduced. Tenancy is strictly enforced, race conditions in quota/rate-limits are eliminated, and the system achieves a "fail-closed" enterprise security posture.
+- **Created Debt:** The frontend transition to a BFF requires architectural changes. Generating OpenAPI contracts must be synced carefully to avoid drift from `CONTRACTS.md`.
+
+### Validation Target
+
+Ensure `./tools/dps.py check` passes, and verify that `api_keys`, `quota_reservations`, `safety_state`, and `adapter_status` tables are reflected in `CONTRACTS.md` and `BLUEPRINT.md`.
+
+## ADR-008 - Implement Safety Freeze (Phase 1)
+
+**Status:** ACCEPTED  
+**Date:** 2026-06-08  
+**CONFIDENCE :** `HIGH`  
+**VOLATILITY :** `WATCHFUL`  
+WATCH SIGNAL: any execution path calls adapter directly instead of pipeline, or SSI live trading enabled without env var.  
+**LAST CONFIRMED:** 2026-06-08  
+**Change Classification:** `architecture-change`
+
+### 1. Title
+Implementation of DB-backed Emergency Stop and Execution Gate routing.
+
+### 2. Context
+Trust Bridge originally had an in-memory emergency stop flag, which would reset on server crash. Additionally, MCP `approve_trade` bypassed the bridge's safety evaluation and directly called the exchange adapter, rendering the emergency stop useless against human-approved orders via MCP. SSI trading lacked explicit production guards.
+
+### 3. Decision
+We built a fail-closed architecture by injecting `safety_state` into the SQLite database (`Database.ts`), managing it with `SafetyStateService`. The MCP runtime now injects this state into `TrustBridge` on boot. Furthermore, `nexus_approve_trade` no longer bypasses the bridge—it routes through `pipeline.approveByProposalId()`, which evaluates `bridge.isEmergencyStopped()` [verified 2026-06-08]. Finally, `SSIAdapter` throws unless `NEXUS_ENABLE_SSI_LIVE=true`.
+
+### 4. Status
+ACCEPTED
+
+### 5. Consequences
+- **Improved:** System is protected against crash-resets of emergency stops. Bypass vectors are closed.
+- **Worsened:** Additional database queries on boot/emergency transitions.
+- **Debt:** `TrustBridge` does not natively read the DB, relying on MCP core to inject state on boot.
+
+### 6. Alternatives Considered
+- Direct DB reads inside `TrustBridge`: Rejected to keep the core agnostic of persistence details, maintaining testability.
+
+### 7. Evidence
+- Evals pass successfully (`pnpm test` -> 6 successful test suites).
+- Execution gate explicitly tested to block when `emergencyStopped` is true.
+
+### 8. Owner
+Eidolon-V (Cognitive Singularity Architect)
+
+### 8b. Known Debts (PATTERN-DEBT)
+PATTERN-DEBT entries introduced or affected by this change:
+  - PATTERN-DEBT-StateInjection: [OPEN] — `TrustBridge` relies on external state injection, which could become stale if not continuously synced during runtime.
+
+### 9. Next Cycle Trigger
+When a trade is executed without an audit log entry in `bridge_audit` OR when `TrustBridge` is bypassed by any new external agent integration.
+
+### 10. Cycle Retrospective
+- What assumption proved wrong? The assumption that human approval via MCP was safe; it completely bypassed the execution gates.
+- What surprised us about the codebase? The `emergency_state` table already existed for another persistence mechanism, leading to duplicate safety states if not careful.
+- What would we design differently? Move the final fail-closed evaluation natively into `pipeline._executeOrder()` rather than relying solely on `approveByProposalId`.
+- What debt was knowingly created? Relying on `mcp-server/src/core.ts` to inject DB state into the bridge instance.
+- What signal should the next cycle watch for? Discrepancies between the DB `emergency_state` and the runtime `bridge.safetyState`.
