@@ -71,6 +71,15 @@ const SCHEMA = `
     created_at  INTEGER NOT NULL
   );
   CREATE INDEX IF NOT EXISTS idx_regime_symbol ON regime_history(tenant_id, symbol, created_at DESC);
+
+  CREATE TABLE IF NOT EXISTS safety_state (
+    tenant_id         TEXT PRIMARY KEY,
+    emergency_stopped INTEGER NOT NULL DEFAULT 0,
+    reason            TEXT,
+    stopped_by        TEXT,
+    cleared_by        TEXT,
+    updated_at        INTEGER NOT NULL
+  );
 `;
 
 export function initDatabase(dbPath?: string): Database.Database {
