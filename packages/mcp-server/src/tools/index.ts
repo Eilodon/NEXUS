@@ -16,7 +16,7 @@ export interface NexusToolContext {
   adapters: AdapterRegistry;
   domainRegistry?: import("@nexus/toolkit").DomainAdapterRegistry;
   sessionStore?: import("@nexus/toolkit").SessionStore;
-  wrapTool: (name: string, handler: (args: Record<string, unknown>) => Promise<ToolResult>) => (args: unknown) => Promise<unknown>;
+  wrapTool: (name: string, handler: (args: Record<string, unknown>) => Promise<ToolResult>) => (args: any) => Promise<ToolResult>;
   withRequestSchema: (shape: Record<string, z.ZodTypeAny>) => Record<string, z.ZodTypeAny>;
   pendingProposalsStore: Map<string, { intent: TradeIntent; portfolio: PortfolioSnapshot; expiresAt: number }>;
   persistProposal: (id: string, intent: unknown, portfolio: unknown, expiresAt: number) => void;

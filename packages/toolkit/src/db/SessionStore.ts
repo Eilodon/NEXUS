@@ -14,7 +14,7 @@
  */
 
 import { randomBytes, createHash } from "crypto";
-import type Database from "better-sqlite3";
+import type * as BetterSqlite3 from "better-sqlite3";
 
 export interface Session {
   id: string;
@@ -37,7 +37,7 @@ const SESSION_LIMITS: Record<SessionTier, { maxSessions: number; maxInactiveMinu
   enterprise: { maxSessions: 999, maxInactiveMinutes: 480 },
 };
 
-function ensureTable(db: Database): void {
+function ensureTable(db: BetterSqlite3.Database): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS sessions (
       id                 TEXT PRIMARY KEY,
@@ -57,7 +57,7 @@ function ensureTable(db: Database): void {
 }
 
 export class SessionStore {
-  constructor(private readonly db: Database) {
+  constructor(private readonly db: BetterSqlite3.Database) {
     ensureTable(db);
   }
 

@@ -129,7 +129,7 @@ export async function createNexusRuntime(): Promise<NexusRuntime> {
   initEncryption(config.encryptionKey!);
 
   // CRITICAL #3: Run schema migrations on every startup (idempotent)
-  const db = getDatabase().getDatabase();
+  const db = getDatabase();
   const migResult = runMigrations(db);
   if (migResult.migrated > 0) {
     console.error(`[NEXUS] DB migrated: ${migResult.fromVersion} → ${migResult.toVersion}`);
@@ -248,11 +248,11 @@ export async function createNexusRuntime(): Promise<NexusRuntime> {
   // Applies: sanitize → safe_mode gate → idempotency → serial queue → execute
   // All tools are wrapped through this before being registered.
 
-  function wrapTool(
+  function wrapTool<T = any>(
     toolName: string,
     handler: (args: Record<string, unknown>) => Promise<{ content: Array<{ type: "text"; text: string }> }>
   ) {
-    return async (rawArgs: unknown) => enqueue(async () => {
+    return async (rawArgs: unknown): Promise<{ content: Array<any> }> => enqueue(async () => {
       const start = Date.now();
 
       // P1: Input sanitization — prompt injection + proto-pollution
