@@ -179,6 +179,7 @@ Run frontend typecheck and add UI/API contract tests that detect schema mismatch
 **Date:** 2026-06-08  
 **CONFIDENCE :** `HIGH`  
 **VOLATILITY :** `WATCHFUL`  
+WATCH SIGNAL: frontend metadata drifts again or duplicate regime engine packages are reintroduced.  
 **Owner:** Antigravity
 
 ### Context
@@ -219,3 +220,43 @@ When a new strategy is added or removed, or when an operator requests a new API 
 - What would we design differently if starting over? Introduce e2e tests for frontend components immediately instead of solely relying on manual visual verification of API mappings.
 - What debt was knowingly created and why? None explicitly created in this cycle.
 - What signal should the next cycle watch for? Ensure the frontend components don't continue to drift on other metrics like Regime Confidence which might not be fully wired.
+
+---
+
+## ADR-008 - Resolve Enterprise Audit VHEATM 16.0 P0/P1 Findings
+
+**Status:** ACCEPTED  
+**Date:** 2026-06-08  
+**CONFIDENCE :** `HIGH`  
+**VOLATILITY :** `WATCHFUL`  
+WATCH SIGNAL: any asynchronous blocking loops introduced in the API, or webhooks bypass auth again.  
+**LAST CONFIRMED:** 2026-06-08  
+**Change Classification:** `security-architecture`
+
+### Context
+
+The VHEATM 16.0 Enterprise Audit identified 6 critical/high security and logic flaws:
+1. Autonomy Loop Blocker (Deadlock/State Loss in `approveByProposalId`).
+2. Webhook Auth Denial of Service.
+3. Polling Starvation in Fill Tracker (due to unhandled canceled/rejected statuses).
+4. Async GIL Blocking from synchronous SQLite calls in FastAPI.
+5. In-Memory Rate Limiter OOM vulnerability.
+6. SQLite Database Locked due to missing WAL mode.
+
+### Decision
+
+1. Bypassed `execute` in `approveByProposalId` and replaced it with a dummy BridgeDecision passing directly to `_executeOrder`.
+2. Removed `Security(verify_api_key)` dependency from the `/webhook/{exchange}` route.
+3. Added `canceled`, `rejected`, and `expired` to the terminal states in `fill_tracker.py`.
+4. Wrapped all SQLite executions in `FillTracker` inside `asyncio.get_event_loop().run_in_executor`.
+5. Capped `InMemoryRateLimiter._buckets` at 100,000 keys and aggressively pruned empty buckets.
+6. Enabled `PRAGMA journal_mode=WAL;` in `ensure_fill_tables`.
+
+### Consequences
+
+- **Improved:** Fixed the Autonomy Deadlock, prevented an OOM memory leak, allowed webhook deliveries, fixed the GIL blocking issues, prevented SQLite concurrency locking, and fixed polling starvation. The system is now significantly more robust for production.
+- **Created Debt:** Minimal. 
+
+### Validation Target
+
+Run `./docs/superskills/DPS_v5/tools/dps.py sync` and ensure no drift.

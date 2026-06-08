@@ -608,6 +608,22 @@ registries:
       last_confirmed: "2026-06-08"
       status: "ACCEPTED"
       volatility: "WATCHFUL"
+    - id: "ADR-007"
+      title: "Resolve Frontend Metadata Drift and Regime Engine Duplication"
+      source: "ADR.md"
+      anchor: "adr-007"
+      confidence: "HIGH"
+      status: "ACCEPTED"
+      volatility: "WATCHFUL"
+    - id: "ADR-008"
+      title: "Resolve Enterprise Audit VHEATM 16.0 P0/P1 Findings"
+      source: "ADR.md"
+      anchor: "adr-008"
+      change_classification: "security-architecture"
+      confidence: "HIGH"
+      last_confirmed: "2026-06-08"
+      status: "ACCEPTED"
+      volatility: "WATCHFUL"
 
 lint_categories:
   mechanical:

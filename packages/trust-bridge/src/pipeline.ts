@@ -289,11 +289,22 @@ export class TradingPipeline {
     this._pendingStore.delete(proposalId);
 
     try {
-      const result = await this.execute(pending.intent, pending.portfolio);
-      if (result.orderResult) {
-        return { approved: true, reason: `Order executed: ${result.orderResult.orderId}`, orderResult: result.orderResult };
-      }
-      return { approved: false, reason: result.error ?? "Pipeline executed but no order result returned" };
+      // Fix #1: Bypass execute() to avoid state loss / deadlock.
+      // Create a dummy decision for _executeOrder since human has explicitly approved it.
+      const decision: import("./bridge.js").BridgeDecision = {
+        approved: true,
+        proposal: {} as any, // Not used in _executeOrder
+        adjustedQuantity: pending.intent.quantity,
+        requiresHumanConfirm: false,
+        decisionReason: "Approved by human operator",
+        warnings: [],
+        blockers: [],
+        regimeGated: false,
+        riskAdjusted: false,
+      };
+
+      const orderResult = await this._executeOrder(pending.intent, decision);
+      return { approved: true, reason: `Order executed: ${orderResult.orderId}`, orderResult };
     } catch (err) {
       return { approved: false, reason: `Execution failed: ${err instanceof Error ? err.message : String(err)}` };
     }

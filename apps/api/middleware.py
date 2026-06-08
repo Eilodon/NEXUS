@@ -34,7 +34,7 @@ logger = logging.getLogger("nexus.security")
 try:
     import redis.asyncio as redis
 except ImportError:
-    redis = None
+    redis = None  # type: ignore
 
 class InMemoryRateLimiter:
     """
@@ -55,14 +55,32 @@ class InMemoryRateLimiter:
         """
         now = time.monotonic()
         cutoff = now - self.window_seconds
+        
+        if key not in self._buckets:
+            # Prevent OOM memory leak by capping max tracked keys
+            if len(self._buckets) >= 100000:
+                # Basic eviction of arbitrary key (Python 3.7+ dict is ordered)
+                self._buckets.pop(next(iter(self._buckets)))
+            self._buckets[key] = []
+            
         bucket = self._buckets[key]
 
         # Prune expired timestamps
         self._buckets[key] = [t for t in bucket if t > cutoff]
+        
+        # If bucket is empty after pruning, remove it to save memory
+        if not self._buckets[key]:
+            del self._buckets[key]
+            count = 0
+        else:
+            count = len(self._buckets[key])
 
-        count = len(self._buckets[key])
         if count >= self.max_requests:
             return False, 0
+
+        # if key was deleted, we need to add it back
+        if key not in self._buckets:
+            self._buckets[key] = []
 
         self._buckets[key].append(now)
         return True, self.max_requests - count - 1
@@ -114,6 +132,9 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         super().__init__(app)
         # Different limits for different endpoint patterns
         redis_url = os.getenv("REDIS_URL")
+        import typing
+        self._limiters: dict[str, typing.Union["RedisRateLimiter", "InMemoryRateLimiter"]]
+
         if redis_url and redis:
             self.redis_client = redis.from_url(redis_url)
             self._limiters = {

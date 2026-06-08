@@ -424,7 +424,7 @@ async def regime_posterior(
         except Exception as e:
             logger.warning(f"TF {tf} failed: {e}")
     matrix = get_transition_matrix(symbol)
-    det_1h, _ = _get_detector_and_lock(request.app.state, symbol, exchange)
+    det_1h, _lock = _get_detector_and_lock(request.app.state, symbol, exchange)
     prev_regime = det_1h._regime_history[-1].regime.value if det_1h._regime_history else None
     posterior = matrix.compute_posterior(signals_by_tf, confidence_by_tf,
                                          previous_regime=prev_regime,
@@ -497,7 +497,7 @@ async def multi_timeframe(
     if use_bayesian and len(signals_by_tf) >= 2:
         # T2.2: Bayesian posterior via RegimeTransitionMatrix
         matrix = get_transition_matrix(symbol)
-        det_1h, _ = _get_detector_and_lock(request.app.state, symbol, exchange)
+        det_1h, _lock = _get_detector_and_lock(request.app.state, symbol, exchange)
         prev_regime = det_1h._regime_history[-1].regime.value if det_1h._regime_history else None
         duration = det_1h.get_regime_duration()
 
@@ -570,7 +570,7 @@ async def regime_history(
     last_n: int = Query(default=20, ge=1, le=100),
     _: str = Security(verify_api_key),
 ) -> dict:
-    detector, _ = _get_detector_and_lock(request.app.state, symbol, exchange)
+    detector, _lock = _get_detector_and_lock(request.app.state, symbol, exchange)
     history = detector._regime_history[-last_n:]
     return {"symbol": symbol, "exchange": exchange, "count": len(history),
             "history": [{"regime": r.regime.value, "confidence": round(r.confidence, 3),
@@ -687,7 +687,6 @@ async def get_pnl(
 @app.post("/webhook/{exchange}")
 async def exchange_webhook(
     request: Request, exchange: str,
-    _: str = Security(verify_api_key),
 ) -> dict:
     """HMAC-verified exchange fill webhooks."""
     payload = await request.body()

@@ -119,6 +119,7 @@ CREATE TABLE IF NOT EXISTS order_tracking (
 
 def ensure_fill_tables(db) -> None:
     """Create fill tracking tables if they don't exist."""
+    db.execute("PRAGMA journal_mode=WAL;")
     db.executescript(FILL_SCHEMA)
 
 
@@ -303,13 +304,14 @@ class FillTracker:
 
     async def _check_open_orders(self) -> None:
         """Check all open orders and process any fills."""
-        rows = self.db.execute("""
+        loop = asyncio.get_event_loop()
+        rows = await loop.run_in_executor(None, lambda: self.db.execute("""
             SELECT order_id, exchange, symbol, intended_qty, filled_qty, created_at
             FROM order_tracking
             WHERE tenant_id=? AND status='open'
             ORDER BY created_at ASC
             LIMIT 50
-        """, (self.tenant_id,)).fetchall()
+        """, (self.tenant_id,)).fetchall())
 
         now_ms = int(time.time() * 1000)
 
@@ -356,19 +358,23 @@ class FillTracker:
                             filled_at=now_ms,
                         )
 
-                        update_position(self.db, self.tenant_id, exchange, row["symbol"], fill)
-                        record_fill(self.db, fill)
-
                     # Update tracking status using cumulative exchange quantity.
-                    final = order.get("status") == "filled" or cumulative_filled_qty >= float(row["intended_qty"] or 0) - 1e-12
-                    self.db.execute("""
-                        UPDATE order_tracking SET status=?, filled_qty=?, last_checked=?
-                        WHERE order_id=? AND tenant_id=?
-                    """, (
-                        "filled" if final else "open",
-                        cumulative_filled_qty, now_ms, order_id, self.tenant_id,
-                    ))
-                    self.db.commit()
+                    final = order.get("status") in ("filled", "canceled", "rejected", "expired") or cumulative_filled_qty >= float(row["intended_qty"] or 0) - 1e-12
+                    
+                    def db_updates():
+                        if delta_qty > 1e-12:
+                            update_position(self.db, self.tenant_id, exchange, row["symbol"], fill)
+                            record_fill(self.db, fill)
+                        self.db.execute("""
+                            UPDATE order_tracking SET status=?, filled_qty=?, last_checked=?
+                            WHERE order_id=? AND tenant_id=?
+                        """, (
+                            "filled" if final else "open",
+                            cumulative_filled_qty, now_ms, order_id, self.tenant_id,
+                        ))
+                        self.db.commit()
+                        
+                    await loop.run_in_executor(None, db_updates)
 
                     if delta_qty > 1e-12:
                         logger.info(
@@ -379,22 +385,26 @@ class FillTracker:
                 # Flag stale orders
                 age_seconds = (now_ms - row["created_at"]) / 1000
                 if age_seconds > self.STALE_ORDER_TTL_SECONDS:
-                    self.db.execute("""
-                        UPDATE order_tracking SET stale_flagged=1, last_checked=?
-                        WHERE order_id=? AND tenant_id=?
-                    """, (now_ms, order_id, self.tenant_id))
-                    self.db.commit()
+                    def mark_stale():
+                        self.db.execute("""
+                            UPDATE order_tracking SET stale_flagged=1, last_checked=?
+                            WHERE order_id=? AND tenant_id=?
+                        """, (now_ms, order_id, self.tenant_id))
+                        self.db.commit()
+                    await loop.run_in_executor(None, mark_stale)
                     logger.warning(
                         f"[FillTracker] STALE ORDER: {exchange} {order_id} "
                         f"open for {age_seconds/3600:.1f}h"
                     )
 
                 else:
-                    self.db.execute(
-                        "UPDATE order_tracking SET last_checked=? WHERE order_id=? AND tenant_id=?",
-                        (now_ms, order_id, self.tenant_id),
-                    )
-                    self.db.commit()
+                    def update_checked():
+                        self.db.execute(
+                            "UPDATE order_tracking SET last_checked=? WHERE order_id=? AND tenant_id=?",
+                            (now_ms, order_id, self.tenant_id),
+                        )
+                        self.db.commit()
+                    await loop.run_in_executor(None, update_checked)
 
             except Exception as e:
                 logger.error(f"[FillTracker] Error checking order {order_id}: {e}")
