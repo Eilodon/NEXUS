@@ -1,0 +1,18 @@
+services:
+  redis:
+    image: redis:alpine
+    networks:
+      - nexus_private
+    # No ports exposed
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    networks:
+      - nexus_private
+    # No ports exposed, only accessible internally
+
+networks:
+  nexus_private:
+    internal: true
