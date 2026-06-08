@@ -126,3 +126,4 @@ docs/*
 !docs/superskills/**
 docs/superskills/**/__pycache__/
 docs/superskills/**/*.pyc
+.worktrees/
