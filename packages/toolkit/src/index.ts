@@ -18,3 +18,4 @@ export * from "./db/PersistenceStore.js";
 export * from "./db/stateMigration.js";
 export * from "./adapters/DomainAdapterRegistry.js";
 export * from "./adapters/exchanges/SSIAdapter.js";
+export * from "./db/auth";

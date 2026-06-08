@@ -18,6 +18,7 @@ S8-Webhook: /webhook/{exchange} with HMAC verification
 
 import asyncio
 import hashlib
+import hmac
 import logging
 import os
 import sys
@@ -111,12 +112,32 @@ def _resolve_tenant(api_key: str, requested_tenant: str | None = None) -> str:
     return requested_tenant or tenant
 
 
-async def verify_api_key(api_key: Optional[str] = Security(API_KEY_HEADER)) -> str:
-    if not _VALID_API_KEYS:
-        return "dev"
-    if not api_key or api_key not in _VALID_API_KEYS:
+def _hash_api_key(raw_key: str) -> str:
+    pepper = os.getenv("NEXUS_SERVER_PEPPER", "default_pepper_change_in_prod")
+    return hmac.new(pepper.encode("utf-8"), raw_key.encode("utf-8"), hashlib.sha256).hexdigest()
+
+async def verify_api_key(request: Request, api_key: Optional[str] = Security(API_KEY_HEADER)) -> str:
+    if not api_key:
+        if not _is_production(): return "dev"
         raise HTTPException(status_code=401, detail="Invalid or missing X-API-Key header")
-    return api_key
+    
+    db = getattr(request.app.state, "db", None)
+    if db:
+        key_hash = _hash_api_key(api_key)
+        try:
+            row = db.execute("SELECT key_id, tenant_id FROM api_keys WHERE key_hash = ? AND status = 'active'", (key_hash,)).fetchone()
+            if row:
+                db.execute("UPDATE api_keys SET last_used_at = ? WHERE key_id = ?", (int(time.time() * 1000), row["key_id"]))
+                db.commit()
+                return api_key
+        except Exception as e:
+            logger.warning(f"[NEXUS] API key DB verification failed: {e}")
+
+    # Fallback for dev / bootstrap
+    if api_key in _VALID_API_KEYS:
+        return api_key
+
+    raise HTTPException(status_code=401, detail="Invalid or missing X-API-Key header")
 
 
 # ─── Lifespan ─────────────────────────────────────────────────────────────────
