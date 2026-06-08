@@ -129,6 +129,7 @@ export const RISK_PRESETS = {
 export class TrustBridge {
   private autonomyLevel: AutonomyLevel;
   private limits: RiskLimits;
+  private safetyState?: { emergencyStopped: boolean; reason?: string };
   private readonly auditLog: BridgeDecision[] = [];
 
   constructor(
@@ -162,6 +163,10 @@ export class TrustBridge {
     let adjustedQuantity = proposal.quantity;
 
     // ── Layer 1: Emergency pause ─────────────────────────────────────────
+    if (this.safetyState?.emergencyStopped) {
+      blockers.push(`EMERGENCY_STOP_ACTIVE: ${this.safetyState.reason || "system pause active"}`);
+    }
+
     if (
       this.limits.emergencyPauseEnabled &&
       proposal.regimeContext.should_pause_execution
@@ -369,11 +374,19 @@ export class TrustBridge {
   }
 
   /**
+   * Inject external DB safety state.
+   */
+  setSafetyState(state: { emergencyStopped: boolean; reason?: string }): void {
+    this.safetyState = state;
+  }
+
+  /**
    * Emergency stop — immediately set to observe mode and block all execution.
    */
   emergencyStop(reason: string): void {
     this.autonomyLevel = "observe";
     this.limits.emergencyPauseEnabled = true;
+    this.safetyState = { emergencyStopped: true, reason };
     console.error(`[TrustBridge] EMERGENCY STOP: ${reason}`);
   }
 

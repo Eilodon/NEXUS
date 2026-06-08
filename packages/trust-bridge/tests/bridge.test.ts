@@ -257,6 +257,19 @@ describe("TrustBridge — Emergency Stop", () => {
     const decision = bridge.evaluate(proposal, MOCK_PORTFOLIO);
     expect(decision.approved).toBe(false);
   });
+
+  it("blocks trade if external SafetyState is emergency stopped", () => {
+    const bridge = new TrustBridge("autopilot", RISK_PRESETS.aggressive);
+    
+    // Inject safety state
+    bridge.setSafetyState({ emergencyStopped: true, reason: "DB hard stop" });
+    
+    const proposal = makeProposal();
+    const decision = bridge.evaluate(proposal, MOCK_PORTFOLIO);
+    
+    expect(decision.approved).toBe(false);
+    expect(decision.blockers.some(b => b.includes("EMERGENCY_STOP_ACTIVE"))).toBe(true);
+  });
 });
 
 describe("TrustBridge — Audit Log", () => {
