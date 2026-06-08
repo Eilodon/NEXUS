@@ -1,0 +1,15 @@
+repos:
+  - repo: local
+    hooks:
+      - id: dps-sync-check
+        name: DPS sync/check
+        entry: ./tools/dps.py check --no-diff
+        language: system
+        pass_filenames: false
+        files: '^(README\.md|CONTRACTS\.md|BLUEPRINT\.md|ADR\.md|DPS_INDEX\.yml|\.agent/.*\.md|\.dps/DPS_LOCK\.yml|tools/dps\.py)$'
+      - id: dps-lint-strict
+        name: DPS cross-canonical lint
+        entry: ./tools/dps.py lint --strict
+        language: system
+        pass_filenames: false
+        files: '^(README\.md|CONTRACTS\.md|BLUEPRINT\.md|ADR\.md|DPS_INDEX\.yml|\.agent/.*\.md|\.dps/DPS_LOCK\.yml|tools/dps\.py)$'

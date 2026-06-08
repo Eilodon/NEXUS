@@ -121,5 +121,8 @@ dmypy.json
 .turbo/
 
 # Docs
-docs/
-!docs/superpowers/
+docs/*
+!docs/superskills/
+!docs/superskills/**
+docs/superskills/**/__pycache__/
+docs/superskills/**/*.pyc
