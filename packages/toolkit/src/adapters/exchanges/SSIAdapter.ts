@@ -121,6 +121,11 @@ export class SSIAdapter extends BaseExchangeAdapter {
     sandbox?: boolean;
   }) {
     super("ssi", { apiKey: opts.consumerKey, secret: opts.consumerSecret, sandbox: opts.sandbox });
+    
+    if (opts.sandbox !== true && process.env.NEXUS_ENABLE_SSI_LIVE !== "true") {
+      throw new Error("SSI live trading disabled until adapter certification passes");
+    }
+
     this._consumerKey = opts.consumerKey;
     this._consumerSecret = opts.consumerSecret;
     this._account = opts.account;
