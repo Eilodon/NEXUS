@@ -103,7 +103,7 @@ export async function getRegime(
   timeframe = "1h"
 ): Promise<RegimeResponse> {
   return get<RegimeResponse>(
-    `/regime/${encodeURIComponent(symbol)}?exchange=${exchange}&timeframe=${timeframe}`
+    `/regime/by-symbol/${encodeURIComponent(symbol)}?exchange=${exchange}&timeframe=${timeframe}`
   );
 }
 

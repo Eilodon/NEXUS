@@ -47,4 +47,11 @@ export class SafetyStateService {
       clearedBy: row.cleared_by || undefined
     };
   }
+
+  assertCanExecuteTrade(tenantId: string): void {
+    const state = this.getState(tenantId);
+    if (state.emergencyStopped) {
+      throw new Error(`EMERGENCY_STOP_ACTIVE: ${state.reason || "system pause active"}`);
+    }
+  }
 }

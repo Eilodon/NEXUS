@@ -17,7 +17,7 @@
 | Name | Contract |
 |---|---|
 | `Symbol` | string matching exchange pair format such as `BTC/USDT`; MCP validates `/^[A-Z0-9._-]{1,20}[/-][A-Z0-9._-]{1,20}$/i` |
-| `TenantId` | non-empty string resolved from API key mapping or runtime config |
+| `TenantId` | non-empty string resolved from Central Key Registry or transitional config |
 | `Timeframe` | string, default `1h`; regime history and MCP tools pass through to API |
 | `Confidence` | number in `[0,1]`; tradeability normally requires at least `0.6` |
 | `MoneyUSD` | finite number in USD-equivalent quote value |
@@ -280,6 +280,67 @@ External consumer: Toolkit SQLite stores and MCP connection tools.
 | `dekVersion` | integer | yes | data encryption key version |
 | `createdAt` | ISODateTime | yes | audit metadata |
 | `updatedAt` | ISODateTime | yes | audit metadata |
+
+### RequestContext
+
+External consumer: Trust Bridge, ExecutionService, API, Toolkit State Store.
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `requestId` | string | yes | idempotency and trace ID |
+| `tenantId` | TenantId | yes | isolated tenant bound |
+| `keyId` | string | yes | identity of the calling key |
+| `actor` | string | yes | subject performing the action |
+| `scope` | NexusScope | yes | authorized scope |
+| `startedAt` | UnixMs | yes | request start time |
+
+### ApiKeyRecord
+
+External consumer: API Auth Middleware.
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `keyId` | string | yes | public identifier |
+| `keyHash` | string | yes | HMAC-SHA256 of raw key |
+| `tenantId` | TenantId | yes | bound tenant |
+| `actor` | string | yes | bound actor |
+| `scope` | NexusScope | yes | bound scope |
+| `status` | string | yes | active/revoked |
+
+### SafetyState
+
+External consumer: SafetyStateService, Trust Bridge.
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `tenantId` | TenantId | yes | tenant scope |
+| `emergencyStopped` | boolean | yes | hard stop flag |
+| `reason` | string | optional | reason for stop |
+| `stoppedBy` | string | optional | actor who stopped |
+| `clearedBy` | string | optional | actor who cleared (dual-control) |
+
+### QuotaReservation
+
+External consumer: QuotaManager, Trading Pipeline.
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `id` | string | yes | reservation ID |
+| `tenantId` | TenantId | yes | tenant scope |
+| `exchange` | Exchange | yes | venue scope |
+| `status` | string | yes | reserved/committed/released |
+| `idempotencyKey` | string | yes | prevents double-spend |
+
+### AdapterStatus
+
+External consumer: AdapterLifecycleService.
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `tenantId` | TenantId | yes | tenant scope |
+| `exchange` | Exchange | yes | venue scope |
+| `status` | string | yes | connected/degraded/failed/disabled |
+| `lastError` | string | optional | connection failure context |
 
 ### AuditEntry
 

@@ -78,9 +78,9 @@ ANTI_REQUIREMENTS: Do not execute live trades from frontend-only state, do not s
 | Trading Pipeline | `packages/trust-bridge/src/pipeline.ts` | Orchestrate regime fetch, strategy fetch, quota, bridge, and adapter execution | Ref<TradeIntent> | Ref<OrderResult> or pending decision | yes | partial stage failure or stale proposal | incorrect or duplicated order | CRITICAL | ADR-003 |
 | MCP Server | `packages/mcp-server/src/core.ts`, `tools/index.ts` | Expose agent tools with capability, safe-mode, queue, cache, and sanitizer wrappers | MCP tool args | text/json tool results | yes | unsafe tool call or missing tenant scope | agent-induced trading incident | CRITICAL | ADR-004 |
 | API Service | `apps/api/main.py`, `middleware.py` | Serve health, regime, strategy, backtest, webhook, intelligence, metrics endpoints | HTTP requests | HTTP/SSE responses | yes | auth/config/rate-limit bypass | unaudited public surface | CRITICAL | ADR-004 |
-| Toolkit State Store | `packages/toolkit/src/db` | Store credentials, events, audit log, snapshots, regime history, pending state | Ref<CredentialRecord>, Ref<AuditEntry> | persisted records | yes | plaintext secret or migration drift | loss of auditability or credential leak | CRITICAL | ADR-005 |
+| Toolkit State Store | `packages/toolkit/src/db` | Store credentials, events, audit log, snapshots, regime history, pending state, safety state, quota, API keys | Ref<CredentialRecord>, Ref<AuditEntry>, Ref<SafetyState> | persisted records | yes | plaintext secret or migration drift | loss of auditability or credential leak | CRITICAL | ADR-005, ADR-009 |
 | Exchange Adapters | `packages/toolkit/src/adapters/exchanges` | Normalize venue account, ticker, position, and order APIs | Ref<OrderRequest> | Ref<OrderResult> | yes | adapter mismatch or disconnection | order failure or wrong venue state | CRITICAL | ADR-005 |
-| Frontend Dashboard | `apps/frontend/src` | Operator UI for regime, strategies, backtest, settings, API key storage | API responses | React dashboard state | yes | displayed truth diverges from backend | operator confusion | STRICT | ADR-006 |
+| Frontend Dashboard & BFF | `apps/frontend/src` | Operator UI and BFF for secure HttpOnly cookie management and API key storage | API responses | React dashboard state, BFF cookies | yes | displayed truth diverges from backend | operator confusion | STRICT | ADR-006, ADR-009 |
 | Observability | `apps/api/metrics.py`, `docker-compose.yml` | Metrics, health, Prometheus, Grafana, audit visibility | runtime events | metrics and dashboards | yes | missing alert signal | slow incident response | STRICT | ADR-005 |
 
 ## 3. DATA FLOW
@@ -114,9 +114,11 @@ Primary runtime flow:
 |---|---|---|---|
 | Regime history | API Service, Toolkit State Store | append-only per symbol/timeframe | stale/missing data blocks confidence-sensitive actions |
 | Pending proposals | MCP Server, Trading Pipeline, SQLite | proposal ID is single-owner and expires within 5 minutes | expired proposals are pruned and cannot execute |
-| Emergency stop | Trust Bridge/MCP Server | global or tenant stop wins over autonomy | must block proposal and approval paths |
-| Credentials | Toolkit State Store | encrypted at rest, tenant scoped | invalid/missing credential produces `EXCHANGE_NOT_CONNECTED` |
-| Rate limits | API Middleware, MCP Runtime | Redis when available, in-memory fallback | excess calls produce `RATE_LIMIT_EXCEEDED` |
+| Emergency stop | SafetyStateService (Toolkit DB) | global or tenant stop wins over autonomy (persisted) | must block proposal and approval paths |
+| Credentials & API Keys | CredentialCryptoService & Key Registry | KMS-pattern with Tenant DEKs for credentials; hashed for API keys | invalid/missing credential produces `EXCHANGE_NOT_CONNECTED` |
+| Quota | QuotaManager (Toolkit DB) | atomic reservation row in SQLite | exhausted quota rejects order execution |
+| Adapter Status | AdapterLifecycleService | dynamically restored from DB at startup | missing config logs disabled/failed status |
+| Rate limits | API Middleware, MCP Runtime | Redis script when available, atomic | excess calls produce `RATE_LIMIT_EXCEEDED` |
 | Idempotency cache | MCP Runtime | duplicate request returns duplicate guard | `DUPLICATE_REQUEST` prevents repeated execution |
 | DPS projections | DPS Tooling | canonical files are single source; generated files are overwritten | generated drift fails `check` |
 
@@ -212,7 +214,7 @@ Known error paths: `EXCHANGE_NOT_CONNECTED`, `INVALID_ARGUMENT`, `UNKNOWN_ERROR`
 
 Known error paths: `EXCHANGE_NOT_CONNECTED`, `EXCHANGE_ADAPTER_ERROR`, `INVALID_ARGUMENT`, `UNKNOWN_ERROR`.
 
-### Frontend Dashboard
+### Frontend Dashboard & BFF
 
 **Owns:** React routes, dashboard regime visualization, strategy cards, backtest page, settings API-key storage, SSE client.  
 **Consumes:** Ref<RegimeResult>, Ref<StrategyRecommendResponse>, Ref<BacktestResult>, Ref<HealthStatus>.  
@@ -267,7 +269,8 @@ Known error paths: `RATE_LIMIT_EXCEEDED`, `REGIME_FETCH_FAILED`, `EXCHANGE_ADAPT
 | Market Data Providers | OHLCV and ticker inputs for regime | CCXT/yfinance optional dependencies | ADR-002 | loaders can supply detector-ready frames | 2026-06-08 | production needs guaranteed market-data SLA |
 | LLM Provider APIs | optional analysis and MCP intelligence | provider keys and quota manager | ADR-004 | optional and bounded by sanitizer/output critic | 2026-06-08 | intelligence becomes execution-critical |
 | Prometheus Grafana | observability and dashboards | compose-managed versions | ADR-005 | metrics visibility can be out-of-band | 2026-06-08 | alerting becomes operationally mandatory |
-| Browser LocalStorage | operator API-key convenience | browser-only, not secret-grade | ADR-006 | acceptable for local operator dashboard | 2026-06-08 | frontend becomes multi-user hosted surface |
+| Browser LocalStorage | (Deprecated) operator API-key convenience | migrating to BFF with HttpOnly cookies | ADR-009 | rejected for enterprise security | 2026-06-09 | replaced by BFF architecture |
+| Vault / KMS | CredentialCryptoService backend | external key management for Tenant DEKs | ADR-009 | required for enterprise-grade secret management | 2026-06-09 | KMS becomes unavailable |
 | Python Web Framework | FastAPI REST/SSE API | Python 3.11+ and Pydantic/FastAPI stack | ADR-004 | matches async HTTP/SSE needs | 2026-06-08 | API performance or schema tooling becomes limiting |
 | React Vite | operator dashboard | React 19, Vite 6, TypeScript | ADR-006 | lightweight operator UI | 2026-06-08 | dashboard becomes role-based trading console |
 | MCP SDK | agent tool transport | SDK `@modelcontextprotocol/sdk` | ADR-004 | standard MCP integration surface | 2026-06-08 | hosted transport requirements change |
@@ -278,7 +281,7 @@ Known error paths: `RATE_LIMIT_EXCEEDED`, `REGIME_FETCH_FAILED`, `EXCHANGE_ADAPT
 | Env var | Required | Owner | Notes |
 |---|---|---|---|
 | `NEXUS_API_KEY` | production yes | API Service, MCP Server | API auth and HTTP MCP requirement |
-| `NEXUS_API_KEY_TENANTS` | production multi-tenant | API Service | maps keys to tenant IDs |
+| `NEXUS_API_KEY_TENANTS` | production multi-tenant | API Service | (transitional) maps keys to tenant IDs until Central Key Registry is fully adopted |
 | `NEXUS_CORS_ORIGINS` | production yes | API Service | must be explicit in production |
 | `NEXUS_HMAC_SECRET` | production webhook yes | API Service | exchange webhook signature verification |
 | `NEXUS_ENCRYPTION_KEY` | MCP yes | MCP Server, Toolkit State Store | 64-hex key required by runtime parser |
@@ -286,6 +289,7 @@ Known error paths: `RATE_LIMIT_EXCEEDED`, `REGIME_FETCH_FAILED`, `EXCHANGE_ADAPT
 | `REDIS_URL` | optional | API Middleware | rate-limit backend |
 | `NEXUS_HTTP_PORT` | optional | MCP Server | enables HTTP MCP transport |
 | `NEXUS_SAFE_MODE` | default true | MCP Server | blocks execution tools when true |
+| `NEXUS_ENABLE_SSI_LIVE` | production | Exchange Adapters | must be set to false until SSI live certification is complete |
 | `ANTHROPIC_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY` | optional | MCP LLM Router | optional intelligence providers |
 | Exchange keys | optional until live trading | Exchange Adapters | Binance, Kraken, Alpaca, SSI |
 

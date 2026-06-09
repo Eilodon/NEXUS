@@ -56,7 +56,11 @@ function assertSymbol(symbol: string): string | ReturnType<typeof toolError> {
 }
 
 async function fetchJson(url: string): Promise<unknown> {
-  const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+  const apiKey = process.env.NEXUS_INTERNAL_API_KEY || "";
+  const res = await fetch(url, { 
+    signal: AbortSignal.timeout(10_000),
+    headers: apiKey ? { "X-API-Key": apiKey } : undefined
+  });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
     throw new Error(`HTTP ${res.status}: ${body.slice(0, 300)}`);
@@ -161,7 +165,7 @@ export function registerNexusTools(
       const exchange = args.exchange as Exchange;
       const timeframe = String(args.timeframe ?? "1h");
       try {
-        const data = await fetchJson(`${regimeApiUrl}/regime/${encodeURIComponent(symbolOrError)}?exchange=${exchange}&timeframe=${timeframe}`) as Record<string, unknown>;
+        const data = await fetchJson(`${regimeApiUrl}/regime/by-symbol/${encodeURIComponent(symbolOrError)}?exchange=${exchange}&timeframe=${timeframe}`) as Record<string, unknown>;
         const tokenWarning = isTokenExpiringSoon(tenantId, exchange) ? "\n⚠️ Token expiring soon — reconnect exchange before live trading." : "";
         return text([
           `Market regime: ${String(data.regime).toUpperCase()} (${Math.round(Number(data.confidence ?? 0) * 100)}% confidence)`,
@@ -415,14 +419,27 @@ export function registerNexusTools(
     ctx.withRequestSchema({ level: z.enum(["observe", "confirm", "auto", "autopilot"]) }),
     ctx.wrapTool("nexus_set_autonomy", async (args) => {
       const level = args.level as "observe" | "confirm" | "auto" | "autopilot";
+      
+      const safety = bridge.isEmergencyStopped();
+      if (safety.stopped && level !== "observe") {
+        return toolError("BRIDGE_EMERGENCY_PAUSE", "Cannot increase autonomy while Emergency Stop is active. Clear it first.");
+      }
+
       bridge.setAutonomyLevel(level);
       pipeline.setAutonomy(level);
-      if (level !== "observe") {
-        clearEmergencyStop();
-        bridge.setSafetyState({ emergencyStopped: false });
-      }
       safeLogAudit({ action: "autonomy_changed", actor: "human", details: { level }, result: "approved", tenantId });
       return text(`Autonomy set to ${level}.`);
+    })
+  );
+
+  server.tool(
+    "nexus_clear_emergency_stop",
+    ctx.withRequestSchema({ reason: z.string().min(3) }),
+    ctx.wrapTool("nexus_clear_emergency_stop", async (args) => {
+      clearEmergencyStop();
+      bridge.setSafetyState({ emergencyStopped: false });
+      safeLogAudit({ action: "emergency_stop_cleared", actor: "human", details: { reason: args.reason }, result: "approved", tenantId });
+      return text(`Emergency stop cleared. Reason: ${args.reason}`);
     })
   );
 

@@ -361,7 +361,7 @@ export class TradingPipeline {
   private static readonly CIRCUIT_OPEN_MS = 60_000;
 
   private async _fetchRegime(symbol: string, exchange: string): Promise<RegimeResult> {
-    const url = `${this.config.regimeApiUrl}/regime/${encodeURIComponent(symbol)}?exchange=${exchange}`;
+    const url = `${this.config.regimeApiUrl}/regime/by-symbol/${encodeURIComponent(symbol)}?exchange=${exchange}`;
 
     // Circuit breaker: if too many consecutive failures, fail fast
     if (Date.now() < this._circuitOpenUntil) {
@@ -372,11 +372,15 @@ export class TradingPipeline {
     }
 
     let lastError: Error | undefined;
+    const apiKey = process.env.NEXUS_INTERNAL_API_KEY || "";
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         // Reduce timeout per attempt for faster fail-fast (3s → 3s → 5s)
         const timeoutMs = attempt < 2 ? 3_000 : 5_000;
-        const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+        const res = await fetch(url, { 
+          signal: AbortSignal.timeout(timeoutMs),
+          headers: apiKey ? { "X-API-Key": apiKey } : undefined
+        });
         if (!res.ok) {
           const body = await res.text().catch(() => "");
           throw new Error(`Regime API HTTP ${res.status}: ${body.slice(0, 200)}`);
@@ -423,7 +427,11 @@ export class TradingPipeline {
 
     try {
       const url = `${this.config.regimeApiUrl}/backtest/${encodeURIComponent(strategyId)}?n_paths=300`;
-      const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+      const apiKey = process.env.NEXUS_INTERNAL_API_KEY || "";
+      const res = await fetch(url, { 
+        signal: AbortSignal.timeout(30_000),
+        headers: apiKey ? { "X-API-Key": apiKey } : undefined
+      });
       if (!res.ok) {
         console.warn(`[NEXUS:Pipeline] Backtest API ${res.status} for ${strategyId} — Gate 5 will skip`);
         return null;
@@ -457,7 +465,11 @@ export class TradingPipeline {
     selections: StrategyApiSelection[];
   }> {
     const url = `${this.config.regimeApiUrl}/strategy/recommend?symbol=${encodeURIComponent(symbol)}&exchange=${exchange}&top_n=3`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+    const apiKey = process.env.NEXUS_INTERNAL_API_KEY || "";
+    const res = await fetch(url, { 
+      signal: AbortSignal.timeout(10_000),
+      headers: apiKey ? { "X-API-Key": apiKey } : undefined
+    });
     if (!res.ok) throw new Error(`Strategy API error ${res.status}`);
     const data = await res.json() as { regime: string; confidence: number; selections: StrategyApiSelection[] };
     if (strategyId) {

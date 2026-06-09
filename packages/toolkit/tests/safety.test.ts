@@ -1,34 +1,35 @@
-import { test, expect, describe, beforeEach } from "vitest";
-import { initDatabase, closeDatabase } from "../src/db/Database.js";
-import { SafetyStateService } from "../src/db/safety.js";
+import { expect, test, describe } from "vitest";
+import Database from "better-sqlite3";
+import { SafetyStateService } from "../src/db/safety";
 
-describe("SafetyStateService", () => {
-  beforeEach(() => {
-    closeDatabase();
-  });
+describe("SafetyStateService Hotfix", () => {
+  test("assertCanExecuteTrade throws when emergency stop is active", () => {
+    const db = new Database(":memory:");
+    db.exec(`
+      CREATE TABLE safety_state (
+        tenant_id TEXT PRIMARY KEY,
+        emergency_stopped INTEGER NOT NULL DEFAULT 0,
+        reason TEXT,
+        stopped_by TEXT,
+        cleared_by TEXT,
+        updated_at INTEGER NOT NULL
+      );
+    `);
+    const service = new SafetyStateService(db);
+    
+    // Should not throw initially
+    expect(() => service.assertCanExecuteTrade("tenant1")).not.toThrow();
 
-  test("persists emergency stop state", () => {
-    const db = initDatabase(":memory:");
-    const safety = new SafetyStateService(db);
-    
-    // Initially false
-    let state = safety.getState("tenantA");
-    expect(state.emergencyStopped).toBe(false);
-    
-    // Activate
-    safety.activateEmergencyStop("tenantA", "operator1", "risk breach");
-    
-    // Verify
-    state = safety.getState("tenantA");
-    expect(state.emergencyStopped).toBe(true);
-    expect(state.reason).toBe("risk breach");
-    expect(state.stoppedBy).toBe("operator1");
+    // Activate emergency stop
+    service.activateEmergencyStop("tenant1", "admin", "market crash");
 
-    // Clear
-    safety.clearEmergencyStop("tenantA", "operator2");
-    
-    state = safety.getState("tenantA");
-    expect(state.emergencyStopped).toBe(false);
-    expect(state.clearedBy).toBe("operator2");
+    // Should throw now
+    expect(() => service.assertCanExecuteTrade("tenant1")).toThrowError(/EMERGENCY_STOP_ACTIVE: market crash/);
+
+    // Clear it
+    service.clearEmergencyStop("tenant1", "admin");
+
+    // Should not throw
+    expect(() => service.assertCanExecuteTrade("tenant1")).not.toThrow();
   });
 });

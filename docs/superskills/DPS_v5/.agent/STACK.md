@@ -16,7 +16,8 @@ Canonical wins on conflict.
 | Market Data Providers | OHLCV and ticker inputs for regime | CCXT/yfinance optional dependencies | ADR-002 | 2026-06-08 | production needs guaranteed market-data SLA |
 | LLM Provider APIs | optional analysis and MCP intelligence | provider keys and quota manager | ADR-004 | 2026-06-08 | intelligence becomes execution-critical |
 | Prometheus Grafana | observability and dashboards | compose-managed versions | ADR-005 | 2026-06-08 | alerting becomes operationally mandatory |
-| Browser LocalStorage | operator API-key convenience | browser-only, not secret-grade | ADR-006 | 2026-06-08 | frontend becomes multi-user hosted surface |
+| Browser LocalStorage | (Deprecated) operator API-key convenience | migrating to BFF with HttpOnly cookies | ADR-009 | 2026-06-09 | replaced by BFF architecture |
+| Vault / KMS | CredentialCryptoService backend | external key management for Tenant DEKs | ADR-009 | 2026-06-09 | KMS becomes unavailable |
 | Python Web Framework | FastAPI REST/SSE API | Python 3.11+ and Pydantic/FastAPI stack | ADR-004 | 2026-06-08 | API performance or schema tooling becomes limiting |
 | React Vite | operator dashboard | React 19, Vite 6, TypeScript | ADR-006 | 2026-06-08 | dashboard becomes role-based trading console |
 | MCP SDK | agent tool transport | SDK @modelcontextprotocol/sdk | ADR-004 | 2026-06-08 | hosted transport requirements change |
