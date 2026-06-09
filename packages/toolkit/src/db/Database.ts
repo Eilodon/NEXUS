@@ -77,9 +77,22 @@ const SCHEMA = `
     emergency_stopped INTEGER NOT NULL DEFAULT 0,
     reason            TEXT,
     stopped_by        TEXT,
+    stopped_at        INTEGER,
     cleared_by        TEXT,
-    updated_at        INTEGER NOT NULL
+    cleared_at        INTEGER,
+    clear_reason      TEXT,
+    updated_at        INTEGER NOT NULL DEFAULT 0
   );
+  CREATE TABLE IF NOT EXISTS safety_events (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    tenant_id      TEXT NOT NULL,
+    event_type     TEXT NOT NULL,
+    actor          TEXT NOT NULL,
+    reason         TEXT NOT NULL,
+    created_at     INTEGER NOT NULL,
+    metadata_json  TEXT NOT NULL DEFAULT '{}'
+  );
+  CREATE INDEX IF NOT EXISTS idx_safety_events_tenant ON safety_events(tenant_id, created_at DESC);
 `;
 
 export function initDatabase(dbPath?: string): Database.Database {

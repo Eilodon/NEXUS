@@ -117,6 +117,8 @@ export interface NexusRuntime {
   router: LLMRouter;
   adapters: AdapterRegistry;
   config: NexusRuntimeConfig;
+  /** T9: Exposed so index.ts can wire AuthRegistry for DB-backed HTTP auth */
+  db: import("better-sqlite3").Database;
   connect(transport: Transport): Promise<void>;
   setSafeMode(enabled: boolean): void;
 }
@@ -371,6 +373,7 @@ export async function createNexusRuntime(): Promise<NexusRuntime> {
     router,
     adapters,
     config,
+    db,
     connect: async (transport: Transport) => { await server.connect(transport); },
     setSafeMode: (enabled: boolean) => {
       safeMode = enabled;

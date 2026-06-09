@@ -87,30 +87,59 @@ class InMemoryRateLimiter:
 
 class RedisRateLimiter:
     """
-    Redis-backed sliding window rate limiter for distributed deployments.
+    Redis-backed sliding window rate limiter — ATOMIC via Lua eval.
+
+    T5 fix: Previous implementation used pipeline() which is NOT atomic
+    (ZREMRANGEBYSCORE + ZCARD + ZADD are separate commands — race condition
+    allows multiple clients to read the same count before any increments).
+    Lua eval runs atomically on the Redis server.
     """
-    
+
+    # Atomic sliding window Lua script
+    _LUA_SCRIPT = """
+local key = KEYS[1]
+local now = tonumber(ARGV[1])
+local window_ms = tonumber(ARGV[2])
+local limit = tonumber(ARGV[3])
+local member = ARGV[4]
+local cutoff = now - window_ms
+
+redis.call('ZREMRANGEBYSCORE', key, 0, cutoff)
+local count = redis.call('ZCARD', key)
+if count >= limit then
+    redis.call('PEXPIRE', key, window_ms)
+    return {0, 0}
+end
+redis.call('ZADD', key, now, member)
+redis.call('PEXPIRE', key, window_ms)
+return {1, limit - count - 1}
+"""
+
     def __init__(self, redis_client, max_requests: int, window_seconds: int):
         self.redis = redis_client
         self.max_requests = max_requests
         self.window_seconds = window_seconds
+        self.window_ms = window_seconds * 1000
+        self._script = None
+
+    def _get_script(self):
+        if self._script is None:
+            self._script = self.redis.register_script(self._LUA_SCRIPT)
+        return self._script
 
     async def is_allowed(self, key: str) -> tuple[bool, int]:
-        now = time.time()
-        cutoff = now - self.window_seconds
-        
-        pipe = self.redis.pipeline()
-        pipe.zremrangebyscore(key, 0, cutoff)
-        pipe.zcard(key)
-        pipe.zadd(key, {str(now): now})
-        pipe.expire(key, self.window_seconds)
-        results = await pipe.execute()
-        
-        count = results[1]
-        if count >= self.max_requests:
-            return False, 0
-            
-        return True, self.max_requests - count - 1
+        import uuid
+        now_ms = int(time.time() * 1000)
+        member = f"{now_ms}:{uuid.uuid4().hex[:8]}"
+        script = self._get_script()
+        result = await script(
+            keys=[key],
+            args=[now_ms, self.window_ms, self.max_requests, member],
+        )
+        allowed = bool(result[0])
+        remaining = max(0, int(result[1]))
+        return allowed, remaining
+
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
     """

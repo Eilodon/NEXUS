@@ -447,7 +447,7 @@ export function registerNexusTools(
       }
       clearEmergencyStop();
       bridge.setSafetyState({ emergencyStopped: false });
-      safeLogAudit({ action: "emergency_stop_cleared", actor: requestContext.actor, details: { reason: args.reason, clearedBy: requestContext.keyId }, result: "approved", tenantId });
+      safeLogAudit({ action: "emergency_stop_cleared", actor: "human" as const, details: { reason: args.reason, clearedBy: requestContext.keyId, actorId: requestContext.actor }, result: "approved", tenantId });
       return text(`Emergency stop cleared. Reason: ${args.reason}`);
     })
   );

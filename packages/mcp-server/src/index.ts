@@ -11,6 +11,7 @@
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { createNexusRuntime } from "./core.js";
 import { createHttpMcpTransport } from "./transport/httpTransport.js";
+import { AuthRegistry } from "@nexus/toolkit";
 
 async function main(): Promise<void> {
   const runtime = await createNexusRuntime();
@@ -20,21 +21,28 @@ async function main(): Promise<void> {
   const httpPort = process.env.NEXUS_HTTP_PORT ? parseInt(process.env.NEXUS_HTTP_PORT, 10) : null;
 
   if (httpPort) {
-    // Collect valid API keys from env (comma-separated)
+    // T9: Wire AuthRegistry for DB-backed auth verification
+    // Scope and tenant come from DB — never derived from key string
+    const authRegistry = new AuthRegistry(runtime.db);
+    authRegistry.initTables();
+
+    // Legacy env keys (transitional fallback — remove after migration)
     const rawKeys = process.env.NEXUS_API_KEY ?? "";
     const validKeys = new Set<string>(
       rawKeys.split(",").map((k: string) => k.trim()).filter((k: string) => k.length > 0)
     );
 
-    if (validKeys.size === 0) {
-      console.error("[NEXUS] FATAL: NEXUS_HTTP_PORT set but NEXUS_API_KEY not configured.");
+    if (!authRegistry && validKeys.size === 0) {
+      console.error("[NEXUS] FATAL: NEXUS_HTTP_PORT set but no auth configured.");
       process.exit(1);
     }
 
     const { url, stop } = await createHttpMcpTransport(runtime.server, {
       port: httpPort,
       host: process.env.NEXUS_HTTP_HOST ?? "0.0.0.0",
-      validApiKeys: validKeys,
+      // T9: Registry-backed verifier takes precedence over legacy env keys
+      verifyApiKey: (rawKey: string) => authRegistry.verifyKey(rawKey),
+      validApiKeys: validKeys.size > 0 ? validKeys : undefined,
       version: "0.4.0",
     });
 

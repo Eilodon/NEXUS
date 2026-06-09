@@ -49,6 +49,10 @@ export type NexusErrorCode =
   | "DUPLICATE_REQUEST"
   // Rate / quota
   | "RATE_LIMIT_EXCEEDED"
+  // Safety
+  | "EMERGENCY_STOP_ACTIVE"
+  // Auth
+  | "UNAUTHORIZED"
   // Generic
   | "UNKNOWN_ERROR";
 
