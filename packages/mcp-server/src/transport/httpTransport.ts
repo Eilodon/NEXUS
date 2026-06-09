@@ -21,16 +21,20 @@
  * Mode: stateless (sessionIdGenerator: undefined) — all state in SQLite.
  */
 
+import { AsyncLocalStorage } from "async_hooks";
 import { createServer, type IncomingMessage, type ServerResponse } from "http";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { isToolAllowedForScope, parseScopeFromApiKey, type NexusScope } from "../capability_contract.js";
+import type { KeyScope } from "@nexus/toolkit";
 
 export interface HttpTransportConfig {
   port: number;
   host?: string;
-  /** Set of valid API keys — prefix encodes scope */
-  validApiKeys: Set<string>;
+  /** Legacy fallback keys. Production deployments should use verifyApiKey. */
+  validApiKeys?: Set<string>;
+  /** Registry-backed verifier. Scope and tenant come from verified state, not from key text. */
+  verifyApiKey?: AuthVerifier;
   /** Server version for /health */
   version?: string;
 }
@@ -45,35 +49,99 @@ export interface AuthContext {
   apiKey: string;
   scope: NexusScope;
   tenantId: string;
+  keyId: string;
+  actor: string;
 }
 
-/**
- * Parse and validate Authorization: Bearer <key> header.
- * Returns null if missing, invalid, or not in validApiKeys set.
- */
-function parseAuth(req: IncomingMessage, validApiKeys: Set<string>): AuthContext | null {
-  const authHeader = req.headers.authorization ?? "";
-  if (!authHeader.startsWith("Bearer ")) return null;
+export type VerifiedApiKey = {
+  keyId: string;
+  tenantId: string;
+  scope: KeyScope;
+  actor: string;
+};
+
+export type AuthVerifier = (apiKey: string) => VerifiedApiKey | null | Promise<VerifiedApiKey | null>;
+
+const httpAuthStorage = new AsyncLocalStorage<AuthContext>();
+
+export function getCurrentHttpAuth(): AuthContext | undefined {
+  return httpAuthStorage.getStore();
+}
+
+function toNexusScope(scope: KeyScope): NexusScope {
+  if (scope === "read") return "nexus:read";
+  if (scope === "trade") return "nexus:trade";
+  return "nexus:admin";
+}
+
+export async function authenticateBearerToken(
+  authHeader: string | undefined,
+  opts: { verifyApiKey?: AuthVerifier; legacyValidApiKeys?: Set<string> } = {}
+): Promise<AuthContext | null> {
+  if (!authHeader?.startsWith("Bearer ")) return null;
   const apiKey = authHeader.slice(7).trim();
-  if (!validApiKeys.has(apiKey)) return null;
+
+  if (opts.verifyApiKey) {
+    const verified = await opts.verifyApiKey(apiKey);
+    if (verified) {
+      return {
+        apiKey,
+        keyId: verified.keyId,
+        tenantId: verified.tenantId,
+        actor: verified.actor,
+        scope: toNexusScope(verified.scope),
+      };
+    }
+  }
+
+  if (!opts.legacyValidApiKeys?.has(apiKey)) return null;
   const scope = parseScopeFromApiKey(apiKey);
   if (!scope) return null;
-  // TenantId derived from key hash prefix (first 8 chars of random part)
   const parts = apiKey.split("_");
-  const tenantId = parts.length >= 3 ? `t_${parts.slice(2).join("_").slice(0, 8)}` : "default";
-  return { apiKey, scope, tenantId };
+  return {
+    apiKey,
+    scope,
+    tenantId: parts.length >= 3 ? `legacy_${parts.slice(2).join("_").slice(0, 8)}` : "legacy_default",
+    keyId: "legacy",
+    actor: "legacy-http",
+  };
 }
 
+const MAX_JSON_RPC_BODY_BYTES = Number(process.env.NEXUS_MCP_MAX_BODY_BYTES ?? 262_144);
+
 /**
- * Read request body as UTF-8 string.
+ * Read request body with hard size cap (default 256 KB).
+ * Exported as readBodyForTest for unit testing.
  */
-async function readBody(req: IncomingMessage): Promise<string> {
+export function readBodyForTest(
+  req: IncomingMessage & { headers: Record<string, string | string[] | undefined> },
+  maxBytes: number
+): Promise<string> {
   return new Promise((resolve, reject) => {
+    const contentLength = Number(req.headers["content-length"] ?? 0);
+    if (contentLength > maxBytes) {
+      req.destroy();
+      reject(new Error("REQUEST_TOO_LARGE"));
+      return;
+    }
     const chunks: Buffer[] = [];
-    req.on("data", (c: Buffer) => chunks.push(c));
+    let size = 0;
+    req.on("data", (c: Buffer) => {
+      size += c.length;
+      if (size > maxBytes) {
+        req.destroy();
+        reject(new Error("REQUEST_TOO_LARGE"));
+        return;
+      }
+      chunks.push(c);
+    });
     req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
     req.on("error", reject);
   });
+}
+
+async function readBody(req: IncomingMessage): Promise<string> {
+  return readBodyForTest(req as any, MAX_JSON_RPC_BODY_BYTES);
 }
 
 
@@ -117,8 +185,8 @@ export async function createHttpMcpTransport(
   mcpServer: McpServer,
   config: HttpTransportConfig
 ): Promise<HttpTransportResult> {
-  if (config.validApiKeys.size === 0) {
-    throw new Error("HTTP transport requires at least one valid API key (NEXUS_API_KEY env var).");
+  if (!config.verifyApiKey && (!config.validApiKeys || config.validApiKeys.size === 0)) {
+    throw new Error("HTTP transport requires a registry auth verifier or at least one legacy API key.");
   }
 
   // Stateless mode — each POST /mcp is an independent JSON-RPC exchange.
@@ -144,7 +212,10 @@ export async function createHttpMcpTransport(
       }
 
       // MCP endpoints require auth
-      const auth = parseAuth(req, config.validApiKeys);
+      const auth = await authenticateBearerToken(req.headers.authorization, {
+        verifyApiKey: config.verifyApiKey,
+        legacyValidApiKeys: config.validApiKeys,
+      });
       if (!auth) {
         res.writeHead(401, { "Content-Type": "application/json" });
         res.end(JSON.stringify({
@@ -158,6 +229,7 @@ export async function createHttpMcpTransport(
       // Attach scope to request for tool dispatch (read from req in wrapTool)
       (req as IncomingMessage & { nexusAuth?: AuthContext }).nexusAuth = auth;
 
+      await httpAuthStorage.run(auth, async () => {
       if (urlPath === "/mcp") {
         if (req.method === "POST") {
           try {
@@ -177,8 +249,13 @@ export async function createHttpMcpTransport(
             await mcpTransport.handleRequest(req, res, parsedBody);
           } catch (err) {
             if (!res.headersSent) {
-              res.writeHead(400, { "Content-Type": "application/json" });
-              res.end(JSON.stringify({ error: "Bad Request", detail: String(err) }));
+              const isTooLarge = err instanceof Error && err.message === "REQUEST_TOO_LARGE";
+              res.writeHead(isTooLarge ? 413 : 400, { "Content-Type": "application/json" });
+              res.end(JSON.stringify(
+                isTooLarge
+                  ? { error: "REQUEST_TOO_LARGE", maxBytes: MAX_JSON_RPC_BODY_BYTES }
+                  : { error: "Bad Request", detail: String(err) }
+              ));
             }
           }
         } else if (req.method === "GET") {
@@ -198,6 +275,7 @@ export async function createHttpMcpTransport(
       // Unknown path
       res.writeHead(404, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ error: "Not Found", paths: ["/mcp", "/health"] }));
+      });
     });
 
     const host = config.host ?? "0.0.0.0";
