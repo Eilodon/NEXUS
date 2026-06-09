@@ -45,10 +45,14 @@ export class AuthRegistry {
 
   verifyKey(rawKey: string) {
     const hash = this.hashKey(rawKey);
-    const stmt = this.db.prepare("SELECT key_id, tenant_id, scope, actor FROM api_keys WHERE key_hash = ? AND status = 'active'");
-    const row = stmt.get(hash) as any;
+    const now = Date.now();
+    // T4 fix: include expires_at check — expired keys are rejected
+    const stmt = this.db.prepare(
+      "SELECT key_id, tenant_id, scope, actor FROM api_keys WHERE key_hash = ? AND status = 'active' AND (expires_at IS NULL OR expires_at > ?)"
+    );
+    const row = stmt.get(hash, now) as any;
     if (row) {
-      this.db.prepare("UPDATE api_keys SET last_used_at = ? WHERE key_id = ?").run(Date.now(), row.key_id);
+      this.db.prepare("UPDATE api_keys SET last_used_at = ? WHERE key_id = ?").run(now, row.key_id);
       return { keyId: row.key_id as string, tenantId: row.tenant_id as string, scope: row.scope as KeyScope, actor: row.actor as string };
     }
     return null;

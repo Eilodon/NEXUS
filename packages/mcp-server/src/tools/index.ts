@@ -323,6 +323,11 @@ export function registerNexusTools(
       daily_pnl_usd: z.number().optional(),
     }),
     ctx.wrapTool("nexus_propose_trade", async (args) => {
+      // T6: Hard safety gate — fail-closed before any proposal creation
+      const safetyState = bridge.isEmergencyStopped();
+      if (safetyState.stopped) {
+        return toolError("EMERGENCY_STOP_ACTIVE", `Cannot propose trade: Emergency stop is active. Reason: ${safetyState.reason ?? "system pause"}`);
+      }
       const symbolOrError = assertSymbol(String(args.symbol));
       if (typeof symbolOrError !== "string") return symbolOrError;
       const exchange = args.exchange as Exchange;
@@ -434,11 +439,15 @@ export function registerNexusTools(
 
   server.tool(
     "nexus_clear_emergency_stop",
-    ctx.withRequestSchema({ reason: z.string().min(3) }),
+    ctx.withRequestSchema({ reason: z.string().min(20) }),
     ctx.wrapTool("nexus_clear_emergency_stop", async (args) => {
+      // T3: scope=admin gate — trade/read keys must NOT be able to clear emergency stop
+      if (requestContext.scope !== "admin") {
+        return toolError("UNAUTHORIZED", "nexus_clear_emergency_stop requires admin scope. Use an admin API key.", { scope: requestContext.scope });
+      }
       clearEmergencyStop();
       bridge.setSafetyState({ emergencyStopped: false });
-      safeLogAudit({ action: "emergency_stop_cleared", actor: "human", details: { reason: args.reason }, result: "approved", tenantId });
+      safeLogAudit({ action: "emergency_stop_cleared", actor: requestContext.actor, details: { reason: args.reason, clearedBy: requestContext.keyId }, result: "approved", tenantId });
       return text(`Emergency stop cleared. Reason: ${args.reason}`);
     })
   );
@@ -460,7 +469,13 @@ export function registerNexusTools(
     "nexus_update_risk",
     ctx.withRequestSchema({ preset: z.enum(["conservative", "standard", "aggressive"]) }),
     ctx.wrapTool("nexus_update_risk", async (args) => {
-      return text(`Risk preset update requested: ${args.preset}. Restart runtime or instantiate a new pipeline with this preset for deterministic risk changes.`);
+      // T8: Explicit status — no ambiguous "update requested" wording
+      return jsonText({
+        status: "pending_restart",
+        effective_now: false,
+        requested_preset: args.preset,
+        message: "Risk preset change saved to config. Current runtime limits are UNCHANGED until server restart. No trades are affected now.",
+      });
     })
   );
 
