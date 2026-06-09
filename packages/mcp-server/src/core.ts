@@ -179,6 +179,11 @@ export async function createNexusRuntime(): Promise<NexusRuntime> {
     tenantId: config.tenantId,
     autonomyLevel: config.autonomyLevel,
     riskLimits: RISK_PRESETS[config.riskPreset],
+    // P0 fix: wire quotaManager so daily order limits are enforced at pipeline level
+    quotaManager: {
+      checkQuota: (tenantId: string, tool: string) =>
+        Promise.resolve(quotaManager.check(tenantId)),
+    },
   });
 
   // Init adapters
