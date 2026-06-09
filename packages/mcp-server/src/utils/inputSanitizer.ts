@@ -48,19 +48,19 @@ const MAX_ARRAY_SIZE = 500;
 
 export function sanitizeInput(value: unknown, depth = 0): unknown {
   if (depth > MAX_DEPTH) {
-    throw new NexusError("INPUT_TOO_DEEP", `Input nesting exceeds max depth (${MAX_DEPTH}).`, { context: { depth } });
+    throw new NexusError("INPUT_TOO_DEEP", `INPUT_TOO_DEEP: Input nesting exceeds max depth (${MAX_DEPTH}).`, { context: { depth } });
   }
 
   if (typeof value === "string") {
     if (value.length > MAX_STRING_LENGTH) {
-      throw new NexusError("INPUT_TOO_LONG", `Input string too long (max ${MAX_STRING_LENGTH} chars).`, { context: { length: value.length } });
+      throw new NexusError("INPUT_TOO_LONG", `INPUT_TOO_LONG: Input string too long (max ${MAX_STRING_LENGTH} chars).`, { context: { length: value.length } });
     }
     const lower = value.toLowerCase();
     for (const keyword of INJECTION_KEYWORDS) {
       if (lower.includes(keyword)) {
         throw new NexusError(
           "PROMPT_INJECTION_DETECTED",
-          `Prompt injection detected: forbidden phrase '${keyword}'.`,
+          `PROMPT_INJECTION_DETECTED: Prompt injection detected: forbidden phrase '${keyword}'.`,
           { context: { keyword } }
         );
       }
@@ -70,13 +70,13 @@ export function sanitizeInput(value: unknown, depth = 0): unknown {
 
   if (Array.isArray(value)) {
     if (value.length > MAX_ARRAY_SIZE) {
-      throw new NexusError("INPUT_ARRAY_TOO_LARGE", `Input array too large (max ${MAX_ARRAY_SIZE}).`, { context: { length: value.length } });
+      throw new NexusError("INPUT_ARRAY_TOO_LARGE", `INPUT_ARRAY_TOO_LARGE: Input array too large (max ${MAX_ARRAY_SIZE}).`, { context: { length: value.length } });
     }
     return value.map(item => sanitizeInput(item, depth + 1));
   }
 
   if (value !== null && typeof value === "object") {
-    const cleaned: Record<string, unknown> = {};
+    const cleaned = Object.create(null) as Record<string, unknown>;
     for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
       if (BANNED_KEYS.has(key)) continue;  // proto-pollution guard
       cleaned[key] = sanitizeInput(val, depth + 1);
